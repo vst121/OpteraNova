@@ -1,0 +1,291 @@
+entities:
+  # A. Organization
+
+  - id: organization
+    name: Organization
+    domain: organization
+    description: An independent business or organizational entity.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: legal_name
+        type: string
+        required: false
+      - id: industry
+        type: string
+        required: false
+      - id: website
+        type: string
+        required: false
+
+  - id: business_unit
+    name: Business Unit
+    domain: organization
+    description: A formally or informally defined organizational unit.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  - id: business_function
+    name: Business Function
+    domain: organization
+    description: A high-level organizational responsibility or capability.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  - id: role
+    name: Role
+    domain: organization
+    description: A responsibility or position assigned to a person or group.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  # B. Business Structure
+
+  - id: business_process
+    name: Business Process
+    domain: business_structure
+    description: A sequence of related activities producing a business outcome.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+      - id: process_level
+        type: integer
+        required: false
+
+  - id: activity
+    name: Activity
+    domain: business_structure
+    description: A specific action performed within a business process.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  - id: product
+    name: Product
+    domain: business_structure
+    description: A product offered by an organization.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  - id: service
+    name: Service
+    domain: business_structure
+    description: A service provided by an organization.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  - id: customer_segment
+    name: Customer Segment
+    domain: business_structure
+    description: A group of customers sharing relevant characteristics.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: false
+
+  # C. Business Resources
+
+  - id: resource
+    name: Resource
+    domain: business_resources
+    description: An asset or capability used by an organization.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: resource_type
+        type: string
+        required: false
+      - id: description
+        type: string
+        required: false
+
+  - id: system
+    name: System
+    domain: business_resources
+    description: A software, technical, or information system.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: system_type
+        type: string
+        required: false
+      - id: description
+        type: string
+        required: false
+
+  - id: kpi
+    name: KPI
+    domain: business_resources
+    description: A measurable indicator of business performance.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: unit
+        type: string
+        required: false
+      - id: description
+        type: string
+        required: false
+
+  # D. Information
+
+  - id: information_asset
+    name: Information Asset
+    domain: information
+    description: Information with business value or operational relevance.
+    attributes:
+      - id: name
+        type: string
+        required: true
+      - id: information_type
+        type: string
+        required: false
+      - id: description
+        type: string
+        required: false
+
+  - id: document
+    name: Document
+    domain: information
+    description: A source document containing business information.
+    attributes:
+      - id: title
+        type: string
+        required: true
+      - id: document_type
+        type: string
+        required: false
+      - id: source_uri
+        type: string
+        required: false
+
+  # E. Evidence and Knowledge
+
+  - id: evidence
+    name: Evidence
+    domain: evidence_knowledge
+    description: A traceable source supporting or challenging an assertion.
+    attributes:
+      - id: source_type
+        type: string
+        required: true
+      - id: source_reference
+        type: string
+        required: true
+      - id: location
+        type: string
+        required: false
+      - id: extracted_content
+        type: string
+        required: true
+      - id: retrieved_at
+        type: datetime
+        required: true
+
+  - id: assertion
+    name: Assertion
+    domain: evidence_knowledge
+    description: A structured claim about an entity or relationship.
+    attributes:
+      - id: subject_id
+        type: string
+        required: true
+      - id: predicate
+        type: string
+        required: true
+      - id: object_value
+        type: string
+        required: true
+      - id: epistemic_status
+        type: string
+        required: true
+      - id: confidence
+        type: float
+        required: false
+
+  # F. Discovery and Transformation
+
+  - id: finding
+    name: Finding
+    domain: discovery_transformation
+    description: An observation or conclusion produced through business analysis.
+    attributes:
+      - id: title
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: true
+      - id: finding_type
+        type: string
+        required: false
+
+  - id: opportunity
+    name: Opportunity
+    domain: discovery_transformation
+    description: A potential improvement identified from business findings.
+    attributes:
+      - id: title
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: true
+      - id: expected_benefit
+        type: string
+        required: false
+
+  - id: initiative
+    name: Initiative
+    domain: discovery_transformation
+    description: A proposed action designed to realize an opportunity.
+    attributes:
+      - id: title
+        type: string
+        required: true
+      - id: description
+        type: string
+        required: true
+      - id: implementation_status
+        type: string
+        required: false

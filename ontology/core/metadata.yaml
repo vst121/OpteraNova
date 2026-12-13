@@ -1,0 +1,30 @@
+ontology:
+  id: opteranova.business
+  name: OpteraNova Business Ontology
+  version: 0.1.0
+  status: draft
+
+  description: >
+    An industry-agnostic ontology for representing
+    organizational structures, business processes,
+    resources, information, evidence, and
+    business transformation concepts.
+
+  scope: hybrid
+
+  modeling_approach: progressive
+
+  identity_strategy: hybrid
+
+  language: en
+
+  compatibility:
+    minimum_runtime_version: 0.1.0
+
+  domains:
+    - organization
+    - business_structure
+    - business_resources
+    - information
+    - evidence_knowledge
+    - discovery_transformation

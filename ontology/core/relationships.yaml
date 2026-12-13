@@ -1,0 +1,166 @@
+relationships:
+  # A. Organization
+
+  - id: has_unit
+    name: Has Unit
+    domain: organization
+    source: organization
+    target: business_unit
+    cardinality: one_to_many
+    description: An organization contains business units.
+
+  - id: has_function
+    name: Has Function
+    domain: organization
+    source: organization
+    target: business_function
+    cardinality: one_to_many
+    description: An organization performs business functions.
+
+  - id: performs_function
+    name: Performs Function
+    domain: organization
+    source: business_unit
+    target: business_function
+    cardinality: many_to_many
+    description: A business unit performs one or more business functions.
+
+  # B. Business Structure
+
+  - id: contains_process
+    name: Contains Process
+    domain: business_structure
+    source: business_function
+    target: business_process
+    cardinality: one_to_many
+    description: A business function consists of business processes.
+
+  - id: contains_activity
+    name: Contains Activity
+    domain: business_structure
+    source: business_process
+    target: activity
+    cardinality: one_to_many
+    description: A business process consists of activities.
+
+  - id: assigned_to
+    name: Assigned To
+    domain: organization
+    source: activity
+    target: role
+    cardinality: many_to_many
+    description: Activities are assigned to organizational roles.
+
+  # C. Resources and Systems
+
+  - id: uses_resource
+    name: Uses Resource
+    domain: business_resources
+    source: activity
+    target: resource
+    cardinality: many_to_many
+    description: An activity uses business resources.
+
+  - id: uses_system
+    name: Uses System
+    domain: business_resources
+    source: activity
+    target: system
+    cardinality: many_to_many
+    description: An activity uses software or technical systems.
+
+  # D. Products and Services
+
+  - id: offers_product
+    name: Offers Product
+    domain: business_structure
+    source: organization
+    target: product
+    cardinality: one_to_many
+    description: An organization offers products.
+
+  - id: provides_service
+    name: Provides Service
+    domain: business_structure
+    source: organization
+    target: service
+    cardinality: one_to_many
+    description: An organization provides services.
+
+  - id: targets_segment
+    name: Targets Customer Segment
+    domain: business_structure
+    source: product
+    target: customer_segment
+    cardinality: many_to_many
+    description: Products target customer segments.
+
+  - id: serves_segment
+    name: Serves Customer Segment
+    domain: business_structure
+    source: service
+    target: customer_segment
+    cardinality: many_to_many
+    description: Services serve customer segments.
+
+  # E. Performance
+
+  - id: process_measured_by
+    name: Process Measured By
+    domain: business_resources
+    source: business_process
+    target: kpi
+    cardinality: many_to_many
+    description: Business processes are measured using KPIs.
+
+  # F. Evidence and Knowledge
+
+  - id: evidence_supports_assertion
+    name: Evidence Supports Assertion
+    domain: evidence_knowledge
+    source: evidence
+    target: assertion
+    cardinality: many_to_many
+    description: Evidence supports one or more assertions.
+
+  - id: evidence_challenges_assertion
+    name: Evidence Challenges Assertion
+    domain: evidence_knowledge
+    source: evidence
+    target: assertion
+    cardinality: many_to_many
+    description: Evidence challenges one or more assertions.
+
+  # G. Discovery and Transformation
+
+  - id: finding_derived_from_evidence
+    name: Finding Derived From Evidence
+    domain: discovery_transformation
+    source: finding
+    target: evidence
+    cardinality: many_to_many
+    description: Findings are derived from supporting evidence.
+
+  - id: opportunity_addresses_finding
+    name: Opportunity Addresses Finding
+    domain: discovery_transformation
+    source: opportunity
+    target: finding
+    cardinality: many_to_many
+    description: Opportunities address identified findings.
+
+  - id: initiative_realizes_opportunity
+    name: Initiative Realizes Opportunity
+    domain: discovery_transformation
+    source: initiative
+    target: opportunity
+    cardinality: many_to_many
+    description: Initiatives are designed to realize opportunities.
+
+  - id: initiative_measured_by
+    name: Initiative Measured By
+    domain: discovery_transformation
+    source: initiative
+    target: kpi
+    cardinality: many_to_many
+    description: Initiatives are evaluated using KPIs.

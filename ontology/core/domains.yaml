@@ -1,0 +1,34 @@
+domains:
+  - id: organization
+    name: Organization
+    description: >
+      Organizational structure, business units,
+      functions, and roles.
+
+  - id: business_structure
+    name: Business Structure
+    description: >
+      Business processes, activities, products,
+      services, and customer segments.
+
+  - id: business_resources
+    name: Business Resources
+    description: >
+      Resources, systems, and performance indicators.
+
+  - id: information
+    name: Information
+    description: >
+      Information assets and business documents.
+
+  - id: evidence_knowledge
+    name: Evidence and Knowledge
+    description: >
+      Evidence sources, assertions, provenance,
+      and epistemic status.
+
+  - id: discovery_transformation
+    name: Discovery and Transformation
+    description: >
+      Business findings, improvement opportunities,
+      and transformation initiatives.
