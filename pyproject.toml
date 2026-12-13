@@ -7,7 +7,10 @@ authors = [
     { name = "Vahid Saadat", email = "vst121@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+]
 
 [project.scripts]
 opteranova = "opteranova:main"
