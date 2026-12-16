@@ -33,20 +33,6 @@ def validate_ontology(ontology: OntologyDefinition) -> None:
                 f"Duplicate {category} IDs: {duplicates}"
             )
 
-    # Check global identifier uniqueness.
-    all_identifiers = [
-        identifier
-        for values in identifiers.values()
-        for identifier in values
-    ]
-
-    global_duplicates = _find_duplicates(all_identifiers)
-
-    if global_duplicates:
-        errors.append(
-            f"Identifiers must be globally unique: "
-            f"{global_duplicates}"
-        )
 
     domain_ids = set(identifiers["domain"])
     entity_ids = set(identifiers["entity"])
