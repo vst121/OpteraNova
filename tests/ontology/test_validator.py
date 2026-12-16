@@ -19,14 +19,6 @@ from opteranova.ontology.validator import (
     validate_assertions,
 ) 
 
-@pytest.fixture
-def ontology():
-    project_root = Path(__file__).resolve().parents[2]
-    core_dir = project_root / "ontology" / "core"
-
-    return load_ontology(core_dir)
-
-
 def test_valid_ontology_passes_validation(ontology):
     validate_ontology(ontology)
 
