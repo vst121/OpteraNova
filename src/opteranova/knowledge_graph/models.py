@@ -46,24 +46,38 @@ class CompanyAssessment(StrictModel):
     ontology_id: str
     ontology_version: str
     status: AssessmentStatus = AssessmentStatus.DRAFT
-    started_at: datetime
+    started_at: datetime | None = None
     completed_at: datetime | None = None
 
     @model_validator(mode="after")
     def validate_completion(self):
+        if self.status == AssessmentStatus.IN_PROGRESS:
+            if self.started_at is None:
+                raise ValueError(
+                    "started_at is required for in-progress assessments."
+                )
+
         if self.status == AssessmentStatus.COMPLETED:
+            if self.started_at is None:
+                raise ValueError(
+                    "started_at is required for completed assessments."
+                )
+
             if self.completed_at is None:
                 raise ValueError(
                     "completed_at is required for completed assessments."
                 )
 
-        if self.completed_at and self.completed_at < self.started_at:
+        if (
+            self.completed_at is not None
+            and self.started_at is not None
+            and self.completed_at < self.started_at
+        ):
             raise ValueError(
                 "completed_at cannot be earlier than started_at."
             )
 
         return self
-
 
 class CompanyKnowledgeGraph(StrictModel):
     id: str
