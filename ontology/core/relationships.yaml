@@ -164,3 +164,11 @@ relationships:
     target: kpi
     cardinality: many_to_many
     description: Initiatives are evaluated using KPIs.
+
+  - id: knowledge_gap_concerns
+    name: Knowledge Gap Concerns
+    domain: evidence_knowledge
+    source: knowledge_gap
+    target: organization
+    cardinality: many_to_one
+    description: A knowledge gap concerns an organization.

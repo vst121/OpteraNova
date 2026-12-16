@@ -128,18 +128,32 @@ class KnowledgeGapStatus(str, Enum):
     DEFERRED = "deferred"
 
 
+class PredicateType(str, Enum):
+    RELATIONSHIP = "relationship"
+    ATTRIBUTE = "attribute"
+
+
 class AssertionObject(StrictModel):
     type: str
-    value: str | int | float | bool | dict | list
+    value: str | int | float | bool | datetime | dict | list
 
 
 class Assertion(StrictModel):
     id: str
+
+    # Company-specific entity instance ID
     subject_id: str
+
+    # Canonical entity type ID
+    subject_type: str
+
     predicate: str
+    predicate_type: PredicateType
+
     object: AssertionObject
 
     epistemic_status: EpistemicStatus
+
     confidence: float | None = Field(
         default=None,
         ge=0.0,
@@ -191,14 +205,9 @@ class AssertionEvidenceLink(StrictModel):
 class KnowledgeGap(StrictModel):
     id: str
     subject_id: str | None = None
-
     question: str
     reason: str | None = None
-
-    priority: KnowledgeGapPriority = (
-        KnowledgeGapPriority.MEDIUM
-    )
+    priority: KnowledgeGapPriority = KnowledgeGapPriority.MEDIUM
     status: KnowledgeGapStatus = KnowledgeGapStatus.OPEN
-
     created_at: datetime
     updated_at: datetime

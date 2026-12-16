@@ -13,5 +13,5 @@ def test_load_and_validate_ontology():
     validate_ontology(ontology)
 
     assert ontology.metadata.id == "opteranova.business"
-    assert len(ontology.entities) == 19
+    assert len(ontology.entities) == 20
     assert len(ontology.domains) == 6

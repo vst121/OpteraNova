@@ -289,3 +289,32 @@ entities:
       - id: implementation_status
         type: string
         required: false
+
+  - id: knowledge_gap
+    name: Knowledge Gap
+    domain: evidence_knowledge
+    description: >
+      An identified lack of information required
+      to understand or assess an organization.
+    attributes:
+      - id: subject_id
+        type: string
+        required: false
+      - id: question
+        type: string
+        required: true
+      - id: reason
+        type: string
+        required: false
+      - id: priority
+        type: string
+        required: true
+      - id: status
+        type: string
+        required: true
+      - id: created_at
+        type: datetime
+        required: true
+      - id: updated_at
+        type: datetime
+        required: true

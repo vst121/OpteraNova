@@ -18,6 +18,7 @@ from opteranova.ontology.models import (
     Cardinality,
     DomainDefinition,
     EntityDefinition,
+    PredicateType,
     RelationshipDefinition,
 )
 
@@ -84,27 +85,6 @@ def test_invalid_attribute_type_is_rejected():
             type="unsupported",
         )
 
-def test_valid_assertion():
-    now = datetime.now(timezone.utc)
-
-    assertion = Assertion(
-        id="assertion_001",
-        subject_id="company_001",
-        predicate="headquartered_in",
-        object=AssertionObject(
-            type="location",
-            value="Mannheim",
-        ),
-        epistemic_status=EpistemicStatus.CONFIRMED,
-        confidence=0.99,
-        evidence_ids=["evidence_001"],
-        created_at=now,
-        updated_at=now,
-    )
-
-    assert assertion.subject_id == "company_001"
-    assert assertion.object.value == "Mannheim"
-    assert assertion.confidence == 0.99
 
 
 def test_assertion_rejects_invalid_confidence():
@@ -125,6 +105,31 @@ def test_assertion_rejects_invalid_confidence():
             updated_at=now,
         )
 
+def test_valid_assertion():
+    now = datetime.now(timezone.utc)
+
+    assertion = Assertion(
+        id="assertion_001",
+        subject_id="company_001",
+        subject_type="organization",
+        predicate="has_unit",
+        predicate_type=PredicateType.RELATIONSHIP,
+        object=AssertionObject(
+            type="business_unit",
+            value="business_unit_001",
+        ),
+        epistemic_status=EpistemicStatus.CONFIRMED,
+        confidence=0.99,
+        evidence_ids=["evidence_001"],
+        created_at=now,
+        updated_at=now,
+    )
+
+    assert assertion.subject_id == "company_001"
+    assert assertion.subject_type == "organization"
+    assert assertion.object.value == "business_unit_001"
+    assert assertion.confidence == 0.99
+
 
 def test_assertion_rejects_invalid_validity_period():
     now = datetime.now(timezone.utc)
@@ -136,18 +141,23 @@ def test_assertion_rejects_invalid_validity_period():
         Assertion(
             id="assertion_001",
             subject_id="company_001",
-            predicate="headquartered_in",
+            subject_type="organization",
+            predicate="has_unit",
+            predicate_type=PredicateType.RELATIONSHIP,
             object=AssertionObject(
-                type="location",
-                value="Mannheim",
+                type="business_unit",
+                value="business_unit_001",
             ),
             epistemic_status=EpistemicStatus.CONFIRMED,
-            valid_from=datetime(2026, 12, 16, tzinfo=timezone.utc),
-            valid_until=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            valid_from=datetime(
+                2026, 12, 16, tzinfo=timezone.utc
+            ),
+            valid_until=datetime(
+                2026, 1, 1, tzinfo=timezone.utc
+            ),
             created_at=now,
             updated_at=now,
         )
-
 
 def test_valid_evidence():
     evidence = Evidence(
