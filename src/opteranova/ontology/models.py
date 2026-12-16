@@ -1,7 +1,8 @@
 from enum import Enum
 from typing import Literal
+from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class StrictModel(BaseModel):
@@ -103,3 +104,101 @@ class OntologyDefinition(StrictModel):
     domains: list[DomainDefinition]
     entities: list[EntityDefinition]
     relationships: list[RelationshipDefinition]
+
+class EpistemicStatus(str, Enum):
+    CONFIRMED = "confirmed"
+    INFERRED = "inferred"
+    HYPOTHESIS = "hypothesis"
+
+
+class EvidenceRelationType(str, Enum):
+    SUPPORTS = "supports"
+    CHALLENGES = "challenges"
+
+
+class KnowledgeGapPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class KnowledgeGapStatus(str, Enum):
+    OPEN = "open"
+    RESOLVED = "resolved"
+    DEFERRED = "deferred"
+
+
+class AssertionObject(StrictModel):
+    type: str
+    value: str | int | float | bool | dict | list
+
+
+class Assertion(StrictModel):
+    id: str
+    subject_id: str
+    predicate: str
+    object: AssertionObject
+
+    epistemic_status: EpistemicStatus
+    confidence: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+    )
+
+    evidence_ids: list[str] = Field(default_factory=list)
+
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+
+    created_at: datetime
+    updated_at: datetime
+
+    @model_validator(mode="after")
+    def validate_validity_period(self):
+        if (
+            self.valid_from is not None
+            and self.valid_until is not None
+            and self.valid_until < self.valid_from
+        ):
+            raise ValueError(
+                "valid_until cannot be earlier than valid_from"
+            )
+
+        return self
+
+
+class Evidence(StrictModel):
+    id: str
+    source_id: str
+
+    source_type: str
+    source_reference: str
+    location: str | None = None
+
+    content: str = Field(min_length=1)
+
+    retrieved_at: datetime
+    content_hash: str | None = None
+
+
+class AssertionEvidenceLink(StrictModel):
+    assertion_id: str
+    evidence_id: str
+    relation: EvidenceRelationType
+
+
+class KnowledgeGap(StrictModel):
+    id: str
+    subject_id: str | None = None
+
+    question: str
+    reason: str | None = None
+
+    priority: KnowledgeGapPriority = (
+        KnowledgeGapPriority.MEDIUM
+    )
+    status: KnowledgeGapStatus = KnowledgeGapStatus.OPEN
+
+    created_at: datetime
+    updated_at: datetime
