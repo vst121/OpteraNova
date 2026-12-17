@@ -17,7 +17,7 @@ class ExtractionCoordinator:
             if source.id not in known:
                 contexts.append(self._chunker.chunk(source))
         schema = OntologyContext(request.ontology).prompt_schema()
-        chunks = [chunk.content for context in contexts for chunk in context.chunks]
+        chunks = [f"[SOURCE_ID={chunk.source_id}] [SOURCE_REFERENCE={chunk.source_reference}] [LOCATION={chunk.location or 'unspecified'}]\n{chunk.content}" for context in contexts for chunk in context.chunks]
         input_text = "\n\n--- SOURCE CHUNK ---\n\n".join(chunks)
         system_instruction = (
             "Extract only evidence-backed business knowledge. "
@@ -25,6 +25,7 @@ class ExtractionCoordinator:
             "Every entity, relationship, assertion, evidence, and knowledge gap must have a unique ID. "
             "Do not repeat records. Use the exact structured output field names. "
             "Only return claims supported by the supplied source chunks.\n"
+            "For every Evidence record, source_id must be copied exactly from a SOURCE_ID marker and source_reference must be copied exactly from its SOURCE_REFERENCE marker.\n"
             f"Ontology schema: {schema}"
         )
         if not input_text:
@@ -34,6 +35,15 @@ class ExtractionCoordinator:
             try:
                 output = self._model.generate(system_instruction=system_instruction + feedback, input_text=input_text, output_schema=ExtractionOutput)
                 ExtractionOutputValidator().validate(output, OntologyContext(request.ontology))
+                sources_by_id = {source.id: source for source in request.sources}
+                context_by_id = {context.source_id: context for context in contexts}
+                for evidence in output.evidence:
+                    source = sources_by_id.get(evidence.source_id)
+                    context = context_by_id.get(evidence.source_id)
+                    if source is None or evidence.source_type != source.source_type.value or evidence.source_reference != source.source_reference:
+                        raise ValueError(f"Evidence '{evidence.id}' does not preserve source provenance for source_id '{evidence.source_id}'.")
+                    if context and evidence.location and not any(chunk.location == evidence.location for chunk in context.chunks):
+                        raise ValueError(f"Evidence '{evidence.id}' uses an unknown location '{evidence.location}'.")
                 return output
             except ValueError as exc:
                 if attempt >= self._max_repairs:
