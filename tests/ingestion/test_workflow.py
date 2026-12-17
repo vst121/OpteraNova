@@ -18,6 +18,9 @@ from opteranova.ontology.loader import load_ontology
 from opteranova.ingestion.adapters.company_profile import (
     CompanyProfileAdapter,
 )
+from opteranova.ingestion.document_content import DocumentContent
+from opteranova.knowledge_graph.models import AssessmentStatus
+
 
 @pytest.fixture
 def workflow():
@@ -159,4 +162,64 @@ def test_ingest_company_profile_rejects_unknown_assessment(workflow):
         ingestion.ingest_company_profile(
             profile=profile,
             assessment_id="unknown",
+        )
+
+
+def test_ingest_document(workflow):
+    ingestion, assessment = workflow
+
+    document = DocumentContent(
+        filename="company-report.pdf",
+        content="Company information.",
+        media_type="application/pdf",
+    )
+
+    source = ingestion.ingest_document(
+        document=document,
+        assessment_id=assessment.id,
+    )
+
+    assert source.assessment_id == assessment.id
+    assert source.source_type.value == "document"
+    assert source.source_reference == "document:company-report.pdf"
+    assert source.title == "company-report.pdf"
+    assert source.content == "Company information."
+
+
+def test_ingest_document_persists_source(workflow):
+    ingestion, assessment = workflow
+
+    document = DocumentContent(
+        filename="report.txt",
+        content="Business overview.",
+    )
+
+    source = ingestion.ingest_document(
+        document=document,
+        assessment_id=assessment.id,
+    )
+
+    assert ingestion.get_source(source.id) == source
+
+
+def test_ingest_document_rejects_non_active_assessment(workflow):
+    ingestion, assessment = workflow
+
+    draft_assessment = assessment.model_copy(
+        update={
+            "status": AssessmentStatus.DRAFT,
+            "started_at": None,
+        }
+    )
+    ingestion._assessment_repository.save(draft_assessment)
+
+    document = DocumentContent(
+        filename="report.txt",
+        content="Business overview.",
+    )
+
+    with pytest.raises(ValueError, match="Cannot ingest sources"):
+        ingestion.ingest_document(
+            document=document,
+            assessment_id=draft_assessment.id,
         )
