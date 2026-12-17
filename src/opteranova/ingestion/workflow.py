@@ -1,4 +1,5 @@
 
+from opteranova.assessments.repositories.base import AssessmentRepository
 from opteranova.ingestion.models import SourceContent
 from opteranova.ingestion.service import SourceContentService
 
@@ -7,10 +8,21 @@ class IngestionWorkflow:
     def __init__(
         self,
         source_service: SourceContentService,
+        assessment_repository: AssessmentRepository,
     ) -> None:
         self._source_service = source_service
+        self._assessment_repository = assessment_repository
 
     def ingest(self, source: SourceContent) -> None:
+        assessment = self._assessment_repository.get_by_id(
+            source.assessment_id
+        )
+
+        if assessment is None:
+            raise ValueError(
+                f"Assessment '{source.assessment_id}' does not exist."
+            )
+
         self._source_service.save(source)
 
     def get_source(self, source_id: str) -> SourceContent | None:

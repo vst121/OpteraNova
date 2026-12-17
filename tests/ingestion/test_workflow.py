@@ -3,19 +3,39 @@ from datetime import UTC, datetime
 
 import pytest
 
+from opteranova.assessments.repositories.memory import (
+    InMemoryAssessmentRepository,
+)
+from opteranova.assessments.service import AssessmentService
 from opteranova.ingestion.models import SourceContent, SourceType
 from opteranova.ingestion.repositories.memory import (
     InMemorySourceContentRepository,
 )
 from opteranova.ingestion.service import SourceContentService
 from opteranova.ingestion.workflow import IngestionWorkflow
+from opteranova.ontology.loader import load_ontology
 
 
 @pytest.fixture
 def workflow():
-    repository = InMemorySourceContentRepository()
-    service = SourceContentService(repository)
-    return IngestionWorkflow(service)
+    project_root = __import__("pathlib").Path(__file__).resolve().parents[2]
+    ontology = load_ontology(project_root / "ontology" / "core")
+
+    assessment_repository = InMemoryAssessmentRepository()
+    assessment_service = AssessmentService(assessment_repository)
+
+    assessment = assessment_service.create(
+        organization_entity_id="org_001",
+        ontology=ontology,
+    )
+
+    source_repository = InMemorySourceContentRepository()
+    source_service = SourceContentService(source_repository)
+
+    return IngestionWorkflow(
+        source_service=source_service,
+        assessment_repository=assessment_repository,
+    ), assessment
 
 
 @pytest.fixture
@@ -32,17 +52,36 @@ def source():
 
 
 def test_ingest_source(workflow, source):
-    workflow.ingest(source)
+    ingestion, assessment = workflow
+    source = source.model_copy(
+        update={"assessment_id": assessment.id}
+    )
 
-    assert workflow.get_source(source.id) == source
+    ingestion.ingest(source)
+
+    assert ingestion.get_source(source.id) == source
+
+
+def test_ingest_rejects_unknown_assessment(workflow, source):
+    ingestion, _ = workflow
+
+    with pytest.raises(ValueError, match="does not exist"):
+        ingestion.ingest(source)
 
 
 def test_get_source_returns_none_for_unknown_id(workflow):
-    assert workflow.get_source("unknown") is None
+    ingestion, _ = workflow
+
+    assert ingestion.get_source("unknown") is None
 
 
 def test_get_sources_by_assessment_id(workflow, source):
-    workflow.ingest(source)
+    ingestion, assessment = workflow
+    source = source.model_copy(
+        update={"assessment_id": assessment.id}
+    )
+
+    ingestion.ingest(source)
 
     second_source = source.model_copy(
         update={
@@ -50,12 +89,14 @@ def test_get_sources_by_assessment_id(workflow, source):
             "source_reference": "https://example.com/about",
         }
     )
-    workflow.ingest(second_source)
+    ingestion.ingest(second_source)
 
-    result = workflow.get_sources("assessment_001")
+    result = ingestion.get_sources(assessment.id)
 
     assert len(result) == 2
 
 
 def test_get_sources_returns_empty_list_for_unknown_assessment(workflow):
-    assert workflow.get_sources("unknown") == []
+    ingestion, _ = workflow
+
+    assert ingestion.get_sources("unknown") == []
