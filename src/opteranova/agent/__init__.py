@@ -8,5 +8,6 @@ from .identity import EntityIdentityResolver, EntityMatch
 from .coordinator import ExtractionCoordinator
 from .materializer import ExtractionMaterializer
 from .runtime import create_extraction_coordinator
+from .output_validator import ExtractionOutputValidator
 
-__all__ = ["SourceChunk", "SourceContext", "SourceChunker", "FakeStructuredModel", "StructuredModelClient", "ExtractionInput", "ExtractionOutput", "EntityCandidate", "RelationshipCandidate", "EvidenceCandidate", "AssertionCandidate", "KnowledgeGapCandidate", "OntologyContext", "AssertionBuilder", "EvidenceBuilder", "EntityIdentityResolver", "EntityMatch", "ExtractionCoordinator", "ExtractionMaterializer", "create_extraction_coordinator"]
+__all__ = ["SourceChunk", "SourceContext", "SourceChunker", "FakeStructuredModel", "StructuredModelClient", "ExtractionInput", "ExtractionOutput", "EntityCandidate", "RelationshipCandidate", "EvidenceCandidate", "AssertionCandidate", "KnowledgeGapCandidate", "OntologyContext", "ExtractionOutputValidator", "AssertionBuilder", "EvidenceBuilder", "EntityIdentityResolver", "EntityMatch", "ExtractionCoordinator", "ExtractionMaterializer", "create_extraction_coordinator"]

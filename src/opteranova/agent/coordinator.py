@@ -1,6 +1,7 @@
 from .model import StructuredModelClient
 from .models import ExtractionInput, ExtractionOutput
 from .ontology_context import OntologyContext
+from .output_validator import ExtractionOutputValidator
 from .chunking import SourceChunker
 
 class ExtractionCoordinator:
@@ -28,4 +29,6 @@ class ExtractionCoordinator:
         )
         if not input_text:
             return ExtractionOutput()
-        return self._model.generate(system_instruction=system_instruction, input_text=input_text, output_schema=ExtractionOutput)
+        output = self._model.generate(system_instruction=system_instruction, input_text=input_text, output_schema=ExtractionOutput)
+        ExtractionOutputValidator().validate(output, OntologyContext(request.ontology))
+        return output
