@@ -1,6 +1,6 @@
 from datetime import datetime
 from pydantic import Field, model_validator
-from opteranova.ontology.models import StrictModel, OntologyDefinition
+from opteranova.ontology.models import EpistemicStatus, PredicateType, StrictModel, OntologyDefinition
 from opteranova.knowledge_graph.models import CompanyKnowledgeGraph
 from opteranova.ingestion.models import SourceContent
 from .source_context import SourceContext
@@ -51,10 +51,10 @@ class AssertionCandidate(StrictModel):
     subject_id: str
     subject_type: str
     predicate: str
-    predicate_type: str
+    predicate_type: PredicateType
     object_type: str
     object_value: str | int | float | bool
-    epistemic_status: str
+    epistemic_status: EpistemicStatus
     confidence: float | None = None
     evidence_ids: list[str] = Field(default_factory=list)
 

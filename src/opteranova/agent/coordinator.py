@@ -31,8 +31,8 @@ class ExtractionCoordinator:
             return ExtractionOutput()
         feedback = ""
         for attempt in range(self._max_repairs + 1):
-            output = self._model.generate(system_instruction=system_instruction + feedback, input_text=input_text, output_schema=ExtractionOutput)
             try:
+                output = self._model.generate(system_instruction=system_instruction + feedback, input_text=input_text, output_schema=ExtractionOutput)
                 ExtractionOutputValidator().validate(output, OntologyContext(request.ontology))
                 return output
             except ValueError as exc:
