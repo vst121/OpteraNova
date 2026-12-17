@@ -31,22 +31,19 @@ class IngestionWorkflow:
         )
 
     def ingest(self, source: SourceContent) -> None:
-        self._get_active_assessment(source.assessment_id)
-        self._source_service.save(source)
+        self._ingest_source(source)
 
     def ingest_company_profile(
         self,
         profile: CompanyProfile,
         assessment_id: str,
     ) -> SourceContent:
-        self._get_active_assessment(assessment_id)
-
         source = self._company_profile_adapter.convert(
             profile=profile,
             assessment_id=assessment_id,
         )
 
-        self._source_service.save(source)
+        self._ingest_source(source)
         return source
 
     def ingest_website(
@@ -54,14 +51,12 @@ class IngestionWorkflow:
         website: WebsiteContent,
         assessment_id: str,
     ) -> SourceContent:
-        self._get_active_assessment(assessment_id)
-
         source = self._website_content_adapter.convert(
             website=website,
             assessment_id=assessment_id,
         )
 
-        self._source_service.save(source)
+        self._ingest_source(source)
         return source
 
     def ingest_document(
@@ -69,14 +64,12 @@ class IngestionWorkflow:
         document: DocumentContent,
         assessment_id: str,
     ) -> SourceContent:
-        self._get_active_assessment(assessment_id)
-
         source = self._document_content_adapter.convert(
             document=document,
             assessment_id=assessment_id,
         )
 
-        self._source_service.save(source)
+        self._ingest_source(source)
         return source
 
     def get_source(self, source_id: str) -> SourceContent | None:
@@ -103,3 +96,7 @@ class IngestionWorkflow:
             )
 
         return assessment
+
+    def _ingest_source(self, source: SourceContent) -> None:
+        self._get_active_assessment(source.assessment_id)
+        self._source_service.save(source)
