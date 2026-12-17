@@ -1,6 +1,6 @@
 from datetime import datetime
 from pydantic import Field, model_validator
-from opteranova.ontology.models import EpistemicStatus, PredicateType, StrictModel, OntologyDefinition
+from opteranova.ontology.models import EpistemicStatus, KnowledgeGapPriority, KnowledgeGapStatus, PredicateType, StrictModel, OntologyDefinition
 from opteranova.knowledge_graph.models import CompanyKnowledgeGraph
 from opteranova.ingestion.models import SourceContent
 from .source_context import SourceContext
@@ -63,8 +63,8 @@ class KnowledgeGapCandidate(StrictModel):
     subject_id: str | None = None
     question: str
     reason: str | None = None
-    priority: str = "medium"
-    status: str = "open"
+    priority: KnowledgeGapPriority = KnowledgeGapPriority.MEDIUM
+    status: KnowledgeGapStatus = KnowledgeGapStatus.OPEN
 
 class ExtractionOutput(StrictModel):
     """Provider-facing structured envelope; application validation remains authoritative."""
