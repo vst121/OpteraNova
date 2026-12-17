@@ -46,3 +46,41 @@ def test_unknown_fields_are_rejected():
             company_name="Example GmbH",
             unknown_field="value",
         )
+
+
+def test_company_name_cannot_contain_only_whitespace():
+    with pytest.raises(ValidationError):
+        CompanyProfile(company_name="   ")
+
+
+def test_optional_text_fields_cannot_contain_only_whitespace():
+    with pytest.raises(ValidationError):
+        CompanyProfile(
+            company_name="Example GmbH",
+            industry="   ",
+        )
+
+
+def test_list_items_are_trimmed():
+    profile = CompanyProfile(
+        company_name="Example GmbH",
+        products_and_services=["  Industrial equipment  "],
+    )
+
+    assert profile.products_and_services == ["Industrial equipment"]
+
+
+def test_empty_list_items_are_rejected():
+    with pytest.raises(ValidationError):
+        CompanyProfile(
+            company_name="Example GmbH",
+            business_areas=["Manufacturing", "   "],
+        )
+
+
+def test_invalid_website_url_is_rejected():
+    with pytest.raises(ValidationError):
+        CompanyProfile(
+            company_name="Example GmbH",
+            website_url="not-a-valid-url",
+        )
