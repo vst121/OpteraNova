@@ -15,7 +15,9 @@ from opteranova.ingestion.service import SourceContentService
 from opteranova.ingestion.workflow import IngestionWorkflow
 from opteranova.knowledge_graph.models import AssessmentStatus
 from opteranova.ontology.loader import load_ontology
-
+from opteranova.ingestion.adapters.company_profile import (
+    CompanyProfileAdapter,
+)
 
 @pytest.fixture
 def workflow():
@@ -38,6 +40,7 @@ def workflow():
     return IngestionWorkflow(
         source_service=source_service,
         assessment_repository=assessment_repository,
+        company_profile_adapter=CompanyProfileAdapter(),
     ), assessment
 
 
@@ -123,3 +126,37 @@ def test_ingest_rejects_draft_assessment(workflow, source):
 
     with pytest.raises(ValueError, match="Cannot ingest sources"):
         ingestion.ingest(source)
+
+
+from opteranova.ingestion.company_profile import CompanyProfile
+
+
+def test_ingest_company_profile(workflow):
+    ingestion, assessment = workflow
+
+    profile = CompanyProfile(
+        company_name="Example GmbH",
+        industry="Manufacturing",
+        products_and_services=["Industrial equipment"],
+    )
+
+    source = ingestion.ingest_company_profile(
+        profile=profile,
+        assessment_id=assessment.id,
+    )
+
+    assert source.assessment_id == assessment.id
+    assert source.source_type.value == "company_profile"
+    assert ingestion.get_source(source.id) == source
+
+
+def test_ingest_company_profile_rejects_unknown_assessment(workflow):
+    ingestion, _ = workflow
+
+    profile = CompanyProfile(company_name="Example GmbH")
+
+    with pytest.raises(ValueError, match="does not exist"):
+        ingestion.ingest_company_profile(
+            profile=profile,
+            assessment_id="unknown",
+        )
