@@ -86,3 +86,27 @@ def test_save_replaces_existing_source(repository, source):
 
     assert result == updated_source
     assert result.content == "Updated company information."
+
+def test_sources_are_isolated_by_assessment(repository, source):
+    second_source = source.model_copy(
+        update={
+            "id": "source_002",
+            "assessment_id": "assessment_002",
+        }
+    )
+
+    repository.save(source)
+    repository.save(second_source)
+
+    first_assessment_sources = repository.get_by_assessment_id(
+        "assessment_001"
+    )
+    second_assessment_sources = repository.get_by_assessment_id(
+        "assessment_002"
+    )
+
+    assert len(first_assessment_sources) == 1
+    assert first_assessment_sources[0].id == "source_001"
+
+    assert len(second_assessment_sources) == 1
+    assert second_assessment_sources[0].id == "source_002"

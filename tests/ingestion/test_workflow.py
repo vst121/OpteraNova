@@ -13,6 +13,7 @@ from opteranova.ingestion.repositories.memory import (
 )
 from opteranova.ingestion.service import SourceContentService
 from opteranova.ingestion.workflow import IngestionWorkflow
+from opteranova.knowledge_graph.models import AssessmentStatus
 from opteranova.ontology.loader import load_ontology
 
 
@@ -28,6 +29,8 @@ def workflow():
         organization_entity_id="org_001",
         ontology=ontology,
     )
+
+    assessment = assessment_service.start(assessment.id)
 
     source_repository = InMemorySourceContentRepository()
     source_service = SourceContentService(source_repository)
@@ -100,3 +103,23 @@ def test_get_sources_returns_empty_list_for_unknown_assessment(workflow):
     ingestion, _ = workflow
 
     assert ingestion.get_sources("unknown") == []
+
+
+def test_ingest_rejects_draft_assessment(workflow, source):
+    ingestion, assessment = workflow
+
+    assessment_repository = ingestion._assessment_repository
+    draft_assessment = assessment.model_copy(
+        update={
+            "status": AssessmentStatus.DRAFT,
+            "started_at": None,
+        }
+    )
+    assessment_repository.save(draft_assessment)
+
+    source = source.model_copy(
+        update={"assessment_id": assessment.id}
+    )
+
+    with pytest.raises(ValueError, match="Cannot ingest sources"):
+        ingestion.ingest(source)

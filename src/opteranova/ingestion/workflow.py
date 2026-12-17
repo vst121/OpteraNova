@@ -1,5 +1,6 @@
 
 from opteranova.assessments.repositories.base import AssessmentRepository
+from opteranova.knowledge_graph.models import AssessmentStatus
 from opteranova.ingestion.models import SourceContent
 from opteranova.ingestion.service import SourceContentService
 
@@ -21,6 +22,12 @@ class IngestionWorkflow:
         if assessment is None:
             raise ValueError(
                 f"Assessment '{source.assessment_id}' does not exist."
+            )
+
+        if assessment.status != AssessmentStatus.IN_PROGRESS:
+            raise ValueError(
+                f"Cannot ingest sources into an assessment "
+                f"with status '{assessment.status.value}'."
             )
 
         self._source_service.save(source)
