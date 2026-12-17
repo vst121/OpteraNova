@@ -6,6 +6,9 @@ import pytest
 from opteranova.assessments.service import AssessmentService
 from opteranova.ingestion.models import SourceContent, SourceType
 from opteranova.persistence import create_postgres_repositories
+from opteranova.agent_boundary import ExtractionResult
+from opteranova.knowledge_graph.models import CompanyEntity
+from opteranova.ontology.models import Evidence
 
 
 def _postgres_available() -> bool:
@@ -44,3 +47,34 @@ def test_postgres_assessment_and_source_round_trip():
     assert repositories.sources.get_by_id(source.id) == source
 
     repositories.assessments.delete(assessment.id)
+
+
+@pytest.mark.skipif(not _postgres_available(), reason="PostgreSQL Docker service is not running")
+def test_postgres_extraction_boundary_rolls_back_before_graph_commit(ontology):
+    from opteranova.persistence.application import create_postgres_application
+
+    app = create_postgres_application(
+        "postgresql+psycopg://opteranova:opteranova_dev@localhost:5439/opteranova",
+        ontology,
+    )
+    assessment = app.assessment_workflow.create("org_rollback", ontology)
+    app.assessment_workflow.start(assessment.id)
+    source = SourceContent(id="source_rollback", assessment_id=assessment.id, source_type=SourceType.DOCUMENT,
+        source_reference="document:rollback.txt", content="rollback source", retrieved_at=datetime.now(UTC))
+    app.repositories.sources.save(source)
+    entity = CompanyEntity(id="entity_rollback", canonical_type="organization", name="Rollback Org",
+        created_at=datetime.now(UTC), updated_at=datetime.now(UTC))
+    evidence = Evidence(id="evidence_rollback", source_id=source.id, source_type="document",
+        source_reference=source.source_reference, content="rollback passage", retrieved_at=datetime.now(UTC))
+
+    original_save = app.repositories.graphs.save
+    app.repositories.graphs.save = lambda graph: (_ for _ in ()).throw(RuntimeError("simulated graph failure"))
+    try:
+        with pytest.raises(RuntimeError, match="simulated graph failure"):
+            app.extraction_boundary.submit(assessment.id, ExtractionResult(entities=[entity], evidence=[evidence]))
+    finally:
+        app.repositories.graphs.save = original_save
+
+    assert app.repositories.evidence.get_by_id(evidence.id) is None
+    assert app.repositories.graphs.get_by_assessment_id(assessment.id).entities == []
+    app.repositories.assessments.delete(assessment.id)
