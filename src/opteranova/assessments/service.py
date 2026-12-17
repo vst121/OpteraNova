@@ -81,3 +81,6 @@ class AssessmentService:
             )
 
         return assessment
+
+    def delete(self, assessment_id: str) -> None:
+        self._repository.delete(assessment_id)

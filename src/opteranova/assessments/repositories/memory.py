@@ -14,3 +14,6 @@ class InMemoryAssessmentRepository:
         assessment_id: str,
     ) -> CompanyAssessment | None:
         return self._assessments.get(assessment_id)
+
+    def delete(self, assessment_id: str) -> None:
+        self._assessments.pop(assessment_id, None)

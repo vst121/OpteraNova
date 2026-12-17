@@ -13,3 +13,6 @@ class AssessmentRepository(Protocol):
         assessment_id: str,
     ) -> CompanyAssessment | None:
         ...
+
+    def delete(self, assessment_id: str) -> None:
+        ...
