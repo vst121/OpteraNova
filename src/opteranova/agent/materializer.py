@@ -1,0 +1,18 @@
+from opteranova.agent_boundary import ExtractionResult
+from opteranova.knowledge_graph.models import CompanyEntity, CompanyRelationship
+from opteranova.ontology.models import Assertion, Evidence, KnowledgeGap
+from .models import ExtractionOutput
+
+class ExtractionMaterializer:
+    """Convert provider-shaped dictionaries into domain models, without persistence."""
+    def materialize(self, output: ExtractionOutput) -> ExtractionResult:
+        try:
+            return ExtractionResult(
+                entities=[CompanyEntity.model_validate(item) for item in output.entities],
+                relationships=[CompanyRelationship.model_validate(item) for item in output.relationships],
+                assertions=[Assertion.model_validate(item) for item in output.assertions],
+                evidence=[Evidence.model_validate(item) for item in output.evidence],
+                knowledge_gaps=[KnowledgeGap.model_validate(item) for item in output.knowledge_gaps],
+            )
+        except Exception as exc:
+            raise ValueError(f"Invalid structured extraction output: {exc}") from exc

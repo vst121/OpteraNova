@@ -6,5 +6,6 @@ from .ontology_context import OntologyContext
 from .builders import AssertionBuilder, EvidenceBuilder
 from .identity import EntityIdentityResolver, EntityMatch
 from .coordinator import ExtractionCoordinator
+from .materializer import ExtractionMaterializer
 
-__all__ = ["SourceChunk", "SourceContext", "SourceChunker", "FakeStructuredModel", "StructuredModelClient", "ExtractionInput", "ExtractionOutput", "OntologyContext", "AssertionBuilder", "EvidenceBuilder", "EntityIdentityResolver", "EntityMatch", "ExtractionCoordinator"]
+__all__ = ["SourceChunk", "SourceContext", "SourceChunker", "FakeStructuredModel", "StructuredModelClient", "ExtractionInput", "ExtractionOutput", "OntologyContext", "AssertionBuilder", "EvidenceBuilder", "EntityIdentityResolver", "EntityMatch", "ExtractionCoordinator", "ExtractionMaterializer"]
