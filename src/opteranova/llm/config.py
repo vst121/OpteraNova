@@ -1,0 +1,23 @@
+from pydantic import BaseModel, ConfigDict, Field
+
+class LLMSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: str = Field(default="openai", min_length=1)
+    api_key: str = Field(min_length=1)
+    model: str = Field(min_length=1)
+    base_url: str | None = None
+    timeout: float = Field(default=60.0, gt=0)
+    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+
+    @classmethod
+    def from_env(cls, prefix: str = "OPTERANOVA_LLM_") -> "LLMSettings":
+        import os
+        values = {
+            "provider": os.getenv(f"{prefix}PROVIDER", "openai"),
+            "api_key": os.getenv(f"{prefix}API_KEY"),
+            "model": os.getenv(f"{prefix}MODEL"),
+            "base_url": os.getenv(f"{prefix}BASE_URL"),
+        }
+        if not values["api_key"] or not values["model"]:
+            raise ValueError(f"Set {prefix}API_KEY and {prefix}MODEL")
+        return cls(**values)
