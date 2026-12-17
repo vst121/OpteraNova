@@ -4,7 +4,7 @@ from opteranova.agent import ExtractionInput, ExtractionOutput, FakeStructuredMo
 from opteranova.ingestion.models import SourceContent, SourceType
 
 def test_fake_model_returns_deterministic_structured_output(ontology):
-    response = ExtractionOutput(entities=[{"id": "candidate_1", "canonical_type": "organization"}])
+    response = ExtractionOutput(entities=[{"id": "candidate_1", "canonical_type": "organization", "name": "Example"}])
     model = FakeStructuredModel(response)
     result = model.generate(system_instruction="extract", input_text="company text", output_schema=ExtractionOutput)
     assert result == response

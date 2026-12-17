@@ -95,7 +95,7 @@ def test_postgres_fake_extraction_vertical_slice(ontology):
     app.repositories.sources.save(source)
     timestamp = "2026-01-01T00:00:00Z"
     output = ExtractionOutput(
-        entities=[{"id": "entity_vertical", "canonical_type": "organization", "name": "Example", "created_at": timestamp, "updated_at": timestamp}],
+        entities=[{"id": "entity_vertical", "canonical_type": "organization", "name": "Example"}],
         evidence=[{"id": "evidence_vertical", "source_id": source.id, "source_type": "website", "source_reference": source.source_reference, "content": "Example company", "retrieved_at": timestamp}],
     )
     extracted = ExtractionCoordinator(FakeStructuredModel(output)).extract(

@@ -36,7 +36,7 @@ class GoogleGeminiClient:
         self.timeout, self.temperature, self._transport = timeout, temperature, transport
 
     def generate(self, *, system_instruction: str, input_text: str, output_schema: type[T]) -> T:
-        payload = {"system_instruction": {"parts": [{"text": system_instruction}]}, "contents": [{"role": "user", "parts": [{"text": input_text}]}], "generationConfig": {"temperature": self.temperature, "responseMimeType": "application/json", "responseSchema": output_schema.model_json_schema()}}
+        payload = {"system_instruction": {"parts": [{"text": system_instruction}]}, "contents": [{"role": "user", "parts": [{"text": input_text}]}], "generationConfig": {"temperature": self.temperature, "responseMimeType": "application/json", "responseSchema": self._google_schema(output_schema.model_json_schema())}}
         with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
             response = client.post(f"{self.base_url}/models/{self.model}:generateContent?key={self.api_key}", headers={"Content-Type": "application/json"}, json=payload)
         if response.is_error:
@@ -46,3 +46,21 @@ class GoogleGeminiClient:
             return output_schema.model_validate_json(content)
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ValueError("LLM returned an invalid structured response") from exc
+
+    @classmethod
+    def _google_schema(cls, schema: dict) -> dict:
+        """Convert Pydantic JSON Schema to Gemini's restricted response schema."""
+        allowed = {"type", "description", "enum", "format", "nullable", "required", "properties", "items"}
+        result = {}
+        for key, value in schema.items():
+            if key not in allowed or key in {"$defs", "$ref", "additionalProperties", "title", "default"}:
+                continue
+            if key == "type" and isinstance(value, str):
+                result[key] = value.upper()
+            elif key == "properties" and isinstance(value, dict):
+                result[key] = {name: cls._google_schema(child) for name, child in value.items()}
+            elif key == "items" and isinstance(value, dict):
+                result[key] = cls._google_schema(value)
+            else:
+                result[key] = value
+        return result
