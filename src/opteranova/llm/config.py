@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class LLMSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: str = Field(default="openai", min_length=1)
-    api_key: str = Field(min_length=1)
+    api_key: str = "local"
     model: str = Field(min_length=1)
     base_url: str | None = None
     timeout: float = Field(default=60.0, gt=0)
@@ -25,6 +25,10 @@ class LLMSettings(BaseModel):
             "max_retries": int(os.getenv(f"{prefix}MAX_RETRIES", "2")),
             "retry_backoff_seconds": float(os.getenv(f"{prefix}RETRY_BACKOFF_SECONDS", "1")),
         }
-        if not values["api_key"] or not values["model"]:
-            raise ValueError(f"Set {prefix}API_KEY and {prefix}MODEL")
+        if values["provider"] == "ollama" and not values["api_key"]:
+            values["api_key"] = "local"
+        if not values["api_key"] and values["provider"] != "ollama":
+            raise ValueError(f"Set {prefix}API_KEY")
+        if not values["model"]:
+            raise ValueError(f"Set {prefix}MODEL")
         return cls(**values)
