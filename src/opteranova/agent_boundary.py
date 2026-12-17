@@ -15,6 +15,7 @@ from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepositor
 from opteranova.knowledge_graph.models import AssessmentStatus
 from opteranova.knowledge_graph.validator import validate_knowledge_graph
 from opteranova.ontology.validator import validate_assertions
+from opteranova.knowledge_gaps.repositories.base import KnowledgeGapRepository
 
 class ExtractionInput(Protocol):
     assessment_id: str
@@ -45,6 +46,7 @@ class ApplicationExtractionBoundary:
         evidence_repository: EvidenceRepository,
         assertion_repository: AssertionRepository,
         graph_repository: KnowledgeGraphRepository,
+        knowledge_gap_repository: KnowledgeGapRepository | None = None,
     ) -> None:
         self._ontology = ontology
         self._assessments = assessment_repository
@@ -52,6 +54,7 @@ class ApplicationExtractionBoundary:
         self._evidence = evidence_repository
         self._assertions = assertion_repository
         self._graphs = graph_repository
+        self._gaps = knowledge_gap_repository
 
     def submit(self, assessment_id: str, result: ExtractionResult) -> None:
         assessment = self._assessments.get_by_id(assessment_id)
@@ -69,11 +72,16 @@ class ApplicationExtractionBoundary:
         sources = {source.id: source for source in self._sources.get_by_assessment_id(assessment_id)}
         self._validate_unique_ids(result)
         self._validate_entities(result.entities)
+        existing_evidence = {item.id: item for item in self._evidence.get_by_assessment_id(assessment_id)}
+        existing_assertions = {item.id: item for item in self._assertions.get_by_assessment_id(assessment_id)}
+        existing_gaps = ({item.id: item for item in self._gaps.get_by_assessment_id(assessment_id)} if self._gaps else {})
+        self._validate_existing(existing_evidence, result.evidence, "Evidence")
+        self._validate_existing(existing_assertions, result.assertions, "Assertion")
+        if self._gaps:
+            self._validate_existing(existing_gaps, result.knowledge_gaps, "Knowledge gap")
+        elif result.knowledge_gaps:
+            raise ValueError("Knowledge gap repository is required to persist knowledge gaps.")
         self._validate_evidence(result.evidence, sources)
-
-        entity_map = {entity.id: entity for entity in [*graph.entities, *result.entities]}
-        self._validate_relationships(result.relationships, entity_map)
-        self._validate_assertions(result.assertions, result.evidence, sources, entity_map)
 
         existing_entities = {entity.id: entity for entity in graph.entities}
         for entity in result.entities:
@@ -84,11 +92,11 @@ class ApplicationExtractionBoundary:
             if relationship.id in existing_relationships and existing_relationships[relationship.id] != relationship:
                 raise ValueError(f"Conflicting relationship '{relationship.id}' already exists.")
 
-        # All validation is complete before the first write.
-        for evidence in result.evidence:
-            self._evidence.save(evidence)
-        for assertion in result.assertions:
-            self._assertions.save(assessment_id, assertion)
+        entity_map = {entity.id: entity for entity in [*graph.entities, *result.entities]}
+        self._validate_relationships(result.relationships, entity_map)
+        available_evidence = {**existing_evidence, **{item.id: item for item in result.evidence}}
+        self._validate_assertions(result.assertions, available_evidence, entity_map)
+        self._validate_gaps(result.knowledge_gaps, entity_map)
 
         merged = graph.model_copy(update={
             "entities": self._merge_by_id(graph.entities, result.entities),
@@ -97,7 +105,23 @@ class ApplicationExtractionBoundary:
             "assertions": list(dict.fromkeys([*graph.assertions, *[item.id for item in result.assertions]])),
             "knowledge_gaps": list(dict.fromkeys([*graph.knowledge_gaps, *[item.id for item in result.knowledge_gaps]])),
         })
+
+        # All validation, including merged graph validation, is complete before the first write.
         validate_knowledge_graph(self._ontology, merged)
+        for evidence in result.evidence:
+            if evidence.id not in existing_evidence:
+                save_for_assessment = getattr(self._evidence, "save_for_assessment", None)
+                if save_for_assessment is not None:
+                    save_for_assessment(assessment_id, evidence)
+                else:
+                    self._evidence.save(evidence)
+        for assertion in result.assertions:
+            if assertion.id not in existing_assertions:
+                self._assertions.save(assessment_id, assertion)
+        if self._gaps:
+            for gap in result.knowledge_gaps:
+                if gap.id not in existing_gaps:
+                    self._gaps.save(assessment_id, gap)
         self._graphs.save(merged)
 
     def _validate_unique_ids(self, result: ExtractionResult) -> None:
@@ -132,9 +156,9 @@ class ApplicationExtractionBoundary:
             if source.canonical_type != definition.source or target.canonical_type != definition.target:
                 raise ValueError(f"Relationship '{relationship.id}' has incompatible endpoint types.")
 
-    def _validate_assertions(self, assertions: list[Assertion], evidence: list[Evidence], sources: dict[str, SourceContent], entities: dict[str, CompanyEntity]) -> None:
+    def _validate_assertions(self, assertions: list[Assertion], evidence: dict[str, Evidence], entities: dict[str, CompanyEntity]) -> None:
         validate_assertions(self._ontology, assertions)
-        evidence_ids = {item.id for item in evidence}
+        evidence_ids = set(evidence)
         for assertion in assertions:
             if assertion.subject_id not in entities:
                 raise ValueError(f"Assertion '{assertion.id}' references a missing subject entity.")
@@ -143,6 +167,18 @@ class ApplicationExtractionBoundary:
                 raise ValueError(f"Assertion '{assertion.id}' references missing evidence: {sorted(missing)}")
             if assertion.predicate_type.value == "relationship" and assertion.object.value not in entities:
                 raise ValueError(f"Assertion '{assertion.id}' references a missing object entity.")
+
+    def _validate_gaps(self, gaps: list[KnowledgeGap], entities: dict[str, CompanyEntity]) -> None:
+        for gap in gaps:
+            if gap.subject_id is not None and gap.subject_id not in entities:
+                raise ValueError(f"Knowledge gap '{gap.id}' references a missing subject entity.")
+
+    @staticmethod
+    def _validate_existing(existing: dict[str, object], incoming: list[object], label: str) -> None:
+        for item in incoming:
+            previous = existing.get(item.id)
+            if previous is not None and previous != item:
+                raise ValueError(f"Conflicting {label} '{item.id}' already exists.")
 
     @staticmethod
     def _merge_by_id(existing: list[object], additions: list[object]) -> list[object]:

@@ -62,3 +62,22 @@ def test_unknown_assessment_is_rejected(boundary_context):
     boundary, _, _, _, _ = boundary_context
     with pytest.raises(ValueError, match="does not exist"):
         boundary.submit("missing", ExtractionResult())
+
+
+def test_identical_repeated_submission_is_idempotent(boundary_context, ontology):
+    boundary, assessment_id, graphs, evidence_repo, _ = boundary_context
+    entity = CompanyEntity(id="entity_1", canonical_type=ontology.entities[0].id, name="Example", created_at=datetime.now(UTC), updated_at=datetime.now(UTC))
+    result = ExtractionResult(entities=[entity])
+    boundary.submit(assessment_id, result)
+    boundary.submit(assessment_id, result)
+    graph = graphs.get_by_assessment_id(assessment_id)
+    assert graph is not None and len(graph.entities) == 1
+
+
+def test_conflicting_existing_entity_is_rejected(boundary_context, ontology):
+    boundary, assessment_id, graphs, _, _ = boundary_context
+    original = CompanyEntity(id="entity_1", canonical_type=ontology.entities[0].id, name="Original", created_at=datetime.now(UTC), updated_at=datetime.now(UTC))
+    boundary.submit(assessment_id, ExtractionResult(entities=[original]))
+    conflicting = original.model_copy(update={"name": "Different"})
+    with pytest.raises(ValueError, match="Conflicting entity"):
+        boundary.submit(assessment_id, ExtractionResult(entities=[conflicting]))
