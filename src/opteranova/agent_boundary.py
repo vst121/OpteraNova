@@ -3,7 +3,8 @@
 The agent supplies structured candidates; the application remains responsible
 for validation and persistence. No model provider or orchestration is implied.
 """
-from typing import Protocol
+from contextlib import nullcontext
+from typing import Callable, Protocol
 from opteranova.ontology.models import Assertion, Evidence, KnowledgeGap, OntologyDefinition
 from opteranova.ingestion.models import SourceContent
 from opteranova.knowledge_graph.models import CompanyKnowledgeGraph, CompanyEntity, CompanyRelationship
@@ -47,6 +48,7 @@ class ApplicationExtractionBoundary:
         assertion_repository: AssertionRepository,
         graph_repository: KnowledgeGraphRepository,
         knowledge_gap_repository: KnowledgeGapRepository | None = None,
+        transaction: Callable[[], object] | None = None,
     ) -> None:
         self._ontology = ontology
         self._assessments = assessment_repository
@@ -55,6 +57,7 @@ class ApplicationExtractionBoundary:
         self._assertions = assertion_repository
         self._graphs = graph_repository
         self._gaps = knowledge_gap_repository
+        self._transaction = transaction or nullcontext
 
     def submit(self, assessment_id: str, result: ExtractionResult) -> None:
         assessment = self._assessments.get_by_id(assessment_id)
@@ -108,21 +111,22 @@ class ApplicationExtractionBoundary:
 
         # All validation, including merged graph validation, is complete before the first write.
         validate_knowledge_graph(self._ontology, merged)
-        for evidence in result.evidence:
-            if evidence.id not in existing_evidence:
-                save_for_assessment = getattr(self._evidence, "save_for_assessment", None)
-                if save_for_assessment is not None:
-                    save_for_assessment(assessment_id, evidence)
-                else:
-                    self._evidence.save(evidence)
-        for assertion in result.assertions:
-            if assertion.id not in existing_assertions:
-                self._assertions.save(assessment_id, assertion)
-        if self._gaps:
-            for gap in result.knowledge_gaps:
-                if gap.id not in existing_gaps:
-                    self._gaps.save(assessment_id, gap)
-        self._graphs.save(merged)
+        with self._transaction():
+            for evidence in result.evidence:
+                if evidence.id not in existing_evidence:
+                    save_for_assessment = getattr(self._evidence, "save_for_assessment", None)
+                    if save_for_assessment is not None:
+                        save_for_assessment(assessment_id, evidence)
+                    else:
+                        self._evidence.save(evidence)
+            for assertion in result.assertions:
+                if assertion.id not in existing_assertions:
+                    self._assertions.save(assessment_id, assertion)
+            if self._gaps:
+                for gap in result.knowledge_gaps:
+                    if gap.id not in existing_gaps:
+                        self._gaps.save(assessment_id, gap)
+            self._graphs.save(merged)
 
     def _validate_unique_ids(self, result: ExtractionResult) -> None:
         for name, items in (("entity", result.entities), ("relationship", result.relationships), ("evidence", result.evidence), ("assertion", result.assertions), ("knowledge gap", result.knowledge_gaps)):
