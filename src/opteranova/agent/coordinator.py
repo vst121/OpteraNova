@@ -20,7 +20,10 @@ class ExtractionCoordinator:
         input_text = "\n\n--- SOURCE CHUNK ---\n\n".join(chunks)
         system_instruction = (
             "Extract only evidence-backed business knowledge. "
-            "Use only the supplied ontology schema. Preserve uncertainty and do not invent facts.\n"
+            "Use only the supplied ontology schema. Preserve uncertainty and do not invent facts. "
+            "Every entity, relationship, assertion, evidence, and knowledge gap must have a unique ID. "
+            "Do not repeat records. Use the exact structured output field names. "
+            "Only return claims supported by the supplied source chunks.\n"
             f"Ontology schema: {schema}"
         )
         if not input_text:

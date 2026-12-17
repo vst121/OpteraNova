@@ -12,9 +12,9 @@ class ExtractionMaterializer:
             return ExtractionResult(
                 entities=[CompanyEntity.model_validate({**item.model_dump(), "created_at": now, "updated_at": now}) for item in output.entities],
                 relationships=[CompanyRelationship.model_validate({**item.model_dump(), "created_at": now}) for item in output.relationships],
-                assertions=[Assertion.model_validate(item) for item in output.assertions],
+                assertions=[Assertion.model_validate({"id": item.id, "subject_id": item.subject_id, "subject_type": item.subject_type, "predicate": item.predicate, "predicate_type": item.predicate_type, "object": {"type": item.object_type, "value": item.object_value}, "epistemic_status": item.epistemic_status, "confidence": item.confidence, "evidence_ids": item.evidence_ids, "created_at": now, "updated_at": now}) for item in output.assertions],
                 evidence=[Evidence.model_validate(item.model_dump()) for item in output.evidence],
-                knowledge_gaps=[KnowledgeGap.model_validate(item) for item in output.knowledge_gaps],
+                knowledge_gaps=[KnowledgeGap.model_validate({**item.model_dump(), "created_at": now, "updated_at": now}) for item in output.knowledge_gaps],
             )
         except Exception as exc:
             raise ValueError(f"Invalid structured extraction output: {exc}") from exc

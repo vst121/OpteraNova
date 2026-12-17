@@ -46,10 +46,30 @@ class EvidenceCandidate(StrictModel):
     content: str
     retrieved_at: datetime
 
+class AssertionCandidate(StrictModel):
+    id: str
+    subject_id: str
+    subject_type: str
+    predicate: str
+    predicate_type: str
+    object_type: str
+    object_value: str | int | float | bool
+    epistemic_status: str
+    confidence: float | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+
+class KnowledgeGapCandidate(StrictModel):
+    id: str
+    subject_id: str | None = None
+    question: str
+    reason: str | None = None
+    priority: str = "medium"
+    status: str = "open"
+
 class ExtractionOutput(StrictModel):
     """Provider-facing structured envelope; application validation remains authoritative."""
     entities: list[EntityCandidate] = Field(default_factory=list)
     relationships: list[RelationshipCandidate] = Field(default_factory=list)
-    assertions: list[dict[str, object]] = Field(default_factory=list)
+    assertions: list[AssertionCandidate] = Field(default_factory=list)
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
-    knowledge_gaps: list[dict[str, object]] = Field(default_factory=list)
+    knowledge_gaps: list[KnowledgeGapCandidate] = Field(default_factory=list)
