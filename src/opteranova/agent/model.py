@@ -8,7 +8,7 @@ class StructuredModelClient(Protocol):
 
 class FakeStructuredModel:
     """Deterministic test double; it never calls a model provider."""
-    def __init__(self, response: BaseModel | None = None) -> None:
+    def __init__(self, response: BaseModel | list[BaseModel] | None = None) -> None:
         self.response = response
         self.calls: list[dict[str, object]] = []
 
@@ -16,4 +16,5 @@ class FakeStructuredModel:
         self.calls.append({"system_instruction": system_instruction, "input_text": input_text, "output_schema": output_schema})
         if self.response is None:
             return output_schema.model_validate({})
-        return output_schema.model_validate(self.response.model_dump())
+        response = self.response.pop(0) if isinstance(self.response, list) else self.response
+        return output_schema.model_validate(response.model_dump())

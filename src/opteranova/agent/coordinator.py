@@ -6,8 +6,8 @@ from .chunking import SourceChunker
 
 class ExtractionCoordinator:
     """Provider-neutral first extraction slice; persistence remains application-owned."""
-    def __init__(self, model: StructuredModelClient, chunker: SourceChunker | None = None) -> None:
-        self._model = model
+    def __init__(self, model: StructuredModelClient, chunker: SourceChunker | None = None, max_repairs: int = 1) -> None:
+        self._model, self._max_repairs = model, max_repairs
         self._chunker = chunker or SourceChunker()
 
     def extract(self, request: ExtractionInput) -> ExtractionOutput:
@@ -29,6 +29,14 @@ class ExtractionCoordinator:
         )
         if not input_text:
             return ExtractionOutput()
-        output = self._model.generate(system_instruction=system_instruction, input_text=input_text, output_schema=ExtractionOutput)
-        ExtractionOutputValidator().validate(output, OntologyContext(request.ontology))
-        return output
+        feedback = ""
+        for attempt in range(self._max_repairs + 1):
+            output = self._model.generate(system_instruction=system_instruction + feedback, input_text=input_text, output_schema=ExtractionOutput)
+            try:
+                ExtractionOutputValidator().validate(output, OntologyContext(request.ontology))
+                return output
+            except ValueError as exc:
+                if attempt >= self._max_repairs:
+                    raise
+                feedback = f"\nPrevious output failed validation. Correct these issues and return the complete output again:\n{exc}\n"
+        raise RuntimeError("Extraction repair loop terminated unexpectedly")
