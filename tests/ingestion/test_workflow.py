@@ -20,7 +20,7 @@ from opteranova.ingestion.adapters.company_profile import (
 )
 from opteranova.ingestion.document_content import DocumentContent
 from opteranova.knowledge_graph.models import AssessmentStatus
-
+from opteranova.ingestion.website_content import WebsiteContent
 
 @pytest.fixture
 def workflow():
@@ -222,4 +222,41 @@ def test_ingest_document_rejects_non_active_assessment(workflow):
         ingestion.ingest_document(
             document=document,
             assessment_id=draft_assessment.id,
+        )
+
+
+def test_ingest_website(workflow):
+    ingestion, assessment = workflow
+
+    website = WebsiteContent(
+        website_url="https://example.com",
+        title="Example Company",
+        content="Company website information.",
+    )
+
+    source = ingestion.ingest_website(
+        website=website,
+        assessment_id=assessment.id,
+    )
+
+    assert source.assessment_id == assessment.id
+    assert source.source_type.value == "website"
+    assert source.source_reference == "https://example.com/"
+    assert source.title == "Example Company"
+    assert source.content == "Company website information."
+    assert ingestion.get_source(source.id) == source
+
+
+def test_ingest_website_rejects_unknown_assessment(workflow):
+    ingestion, _ = workflow
+
+    website = WebsiteContent(
+        website_url="https://example.com",
+        content="Company website information.",
+    )
+
+    with pytest.raises(ValueError, match="does not exist"):
+        ingestion.ingest_website(
+            website=website,
+            assessment_id="unknown",
         )
