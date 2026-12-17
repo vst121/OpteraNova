@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import TypeVar
 import httpx
 from pydantic import BaseModel
@@ -8,15 +9,14 @@ from pydantic import BaseModel
 T = TypeVar("T", bound=BaseModel)
 
 class OpenAICompatibleClient:
-    def __init__(self, *, api_key: str, model: str, base_url: str = "https://api.openai.com/v1", timeout: float = 60.0, temperature: float = 0.0, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, *, api_key: str, model: str, base_url: str = "https://api.openai.com/v1", timeout: float = 60.0, temperature: float = 0.0, max_retries: int = 2, retry_backoff_seconds: float = 1.0, transport: httpx.BaseTransport | None = None) -> None:
         self.api_key, self.model, self.base_url = api_key, model, base_url.rstrip("/")
-        self.timeout, self.temperature, self._transport = timeout, temperature, transport
+        self.timeout, self.temperature, self.max_retries, self.retry_backoff_seconds, self._transport = timeout, temperature, max_retries, retry_backoff_seconds, transport
 
     def generate(self, *, system_instruction: str, input_text: str, output_schema: type[T]) -> T:
         schema = output_schema.model_json_schema()
         payload = {"model": self.model, "temperature": self.temperature, "messages": [{"role": "system", "content": system_instruction}, {"role": "user", "content": input_text}], "response_format": {"type": "json_schema", "json_schema": {"name": output_schema.__name__, "strict": True, "schema": schema}}}
-        with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
-            response = client.post(f"{self.base_url}/chat/completions", headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}, json=payload)
+        response = self._post(f"{self.base_url}/chat/completions", headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}, json=payload)
         self._raise_for_status(response)
         data = response.json()
         try:
@@ -30,15 +30,25 @@ class OpenAICompatibleClient:
         if response.is_error:
             raise RuntimeError(f"LLM request failed ({response.status_code}): {response.text[:500]}")
 
+    def _post(self, url: str, **kwargs):
+        for attempt in range(self.max_retries + 1):
+            try:
+                with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
+                    response = client.post(url, **kwargs)
+                if response.status_code not in {408, 429, 500, 502, 503, 504} or attempt == self.max_retries:
+                    return response
+            except httpx.TimeoutException:
+                if attempt == self.max_retries: raise
+            time.sleep(self.retry_backoff_seconds * (2 ** attempt))
+
 class GoogleGeminiClient:
-    def __init__(self, *, api_key: str, model: str, base_url: str = "https://generativelanguage.googleapis.com/v1beta", timeout: float = 60.0, temperature: float = 0.0, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, *, api_key: str, model: str, base_url: str = "https://generativelanguage.googleapis.com/v1beta", timeout: float = 60.0, temperature: float = 0.0, max_retries: int = 2, retry_backoff_seconds: float = 1.0, transport: httpx.BaseTransport | None = None) -> None:
         self.api_key, self.model, self.base_url = api_key, model, base_url.rstrip("/")
-        self.timeout, self.temperature, self._transport = timeout, temperature, transport
+        self.timeout, self.temperature, self.max_retries, self.retry_backoff_seconds, self._transport = timeout, temperature, max_retries, retry_backoff_seconds, transport
 
     def generate(self, *, system_instruction: str, input_text: str, output_schema: type[T]) -> T:
         payload = {"system_instruction": {"parts": [{"text": system_instruction}]}, "contents": [{"role": "user", "parts": [{"text": input_text}]}], "generationConfig": {"temperature": self.temperature, "responseMimeType": "application/json", "responseSchema": self._google_schema(output_schema.model_json_schema())}}
-        with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
-            response = client.post(f"{self.base_url}/models/{self.model}:generateContent?key={self.api_key}", headers={"Content-Type": "application/json"}, json=payload)
+        response = self._post(f"{self.base_url}/models/{self.model}:generateContent?key={self.api_key}", headers={"Content-Type": "application/json"}, json=payload)
         if response.is_error:
             raise RuntimeError(f"LLM request failed ({response.status_code}): {response.text[:500]}")
         try:
@@ -64,3 +74,14 @@ class GoogleGeminiClient:
             else:
                 result[key] = value
         return result
+
+    def _post(self, url: str, **kwargs):
+        for attempt in range(self.max_retries + 1):
+            try:
+                with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
+                    response = client.post(url, **kwargs)
+                if response.status_code not in {408, 429, 500, 502, 503, 504} or attempt == self.max_retries:
+                    return response
+            except httpx.TimeoutException:
+                if attempt == self.max_retries: raise
+            time.sleep(self.retry_backoff_seconds * (2 ** attempt))
