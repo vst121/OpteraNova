@@ -37,13 +37,16 @@ class ExtractionCoordinator:
                 ExtractionOutputValidator().validate(output, OntologyContext(request.ontology))
                 sources_by_id = {source.id: source for source in request.sources}
                 context_by_id = {context.source_id: context for context in contexts}
+                normalized_evidence = []
                 for evidence in output.evidence:
                     source = sources_by_id.get(evidence.source_id)
                     context = context_by_id.get(evidence.source_id)
-                    if source is None or evidence.source_type != source.source_type.value or evidence.source_reference != source.source_reference:
-                        raise ValueError(f"Evidence '{evidence.id}' does not preserve source provenance for source_id '{evidence.source_id}'.")
+                    if source is None:
+                        raise ValueError(f"Evidence '{evidence.id}' references unknown source_id '{evidence.source_id}'.")
                     if context and evidence.location and not any(chunk.location == evidence.location for chunk in context.chunks):
                         raise ValueError(f"Evidence '{evidence.id}' uses an unknown location '{evidence.location}'.")
+                    normalized_evidence.append(evidence.model_copy(update={"source_type": source.source_type.value, "source_reference": source.source_reference}))
+                output = output.model_copy(update={"evidence": normalized_evidence})
                 return output
             except ValueError as exc:
                 if attempt >= self._max_repairs:
