@@ -19,5 +19,6 @@ def test_output_validator_accepts_valid_relationship(ontology):
             {"id": "product", "canonical_type": "product", "name": "Product"},
         ],
         relationships=[{"id": "rel", "canonical_type": "offers_product", "source_entity_id": "org", "target_entity_id": "product"}],
+        evidence=[{"id": "e1", "source_id": "s1", "source_type": "website", "source_reference": "https://example.com", "content": "supported", "retrieved_at": "2026-01-01T00:00:00Z"}],
     )
     ExtractionOutputValidator().validate(output, OntologyContext(ontology))

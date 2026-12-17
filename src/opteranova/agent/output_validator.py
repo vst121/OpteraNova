@@ -4,6 +4,8 @@ from .ontology_context import OntologyContext
 class ExtractionOutputValidator:
     def validate(self, output: ExtractionOutput, ontology_context: OntologyContext) -> None:
         errors: list[str] = []
+        if (output.entities or output.relationships or output.assertions) and not output.evidence:
+            errors.append("Meaningful extraction output requires at least one evidence record.")
         entity_types = {item.id: item.canonical_type for item in output.entities}
         relationship_definitions = {item.id: item for item in ontology_context.ontology.relationships}
         for relationship in output.relationships:
@@ -22,5 +24,10 @@ class ExtractionOutputValidator:
             ids = [item.id for item in items]
             if len(ids) != len(set(ids)):
                 errors.append(f"Duplicate {name} IDs in model output.")
+        evidence_ids = {item.id for item in output.evidence}
+        for assertion in output.assertions:
+            missing = set(assertion.evidence_ids) - evidence_ids
+            if missing:
+                errors.append(f"Assertion '{assertion.id}' references missing evidence: {sorted(missing)}")
         if errors:
             raise ValueError("Invalid extraction output:\n- " + "\n- ".join(errors))
