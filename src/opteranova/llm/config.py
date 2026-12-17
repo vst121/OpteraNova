@@ -12,6 +12,8 @@ class LLMSettings(BaseModel):
     @classmethod
     def from_env(cls, prefix: str = "OPTERANOVA_LLM_") -> "LLMSettings":
         import os
+        from dotenv import load_dotenv
+        load_dotenv()
         values = {
             "provider": os.getenv(f"{prefix}PROVIDER", "openai"),
             "api_key": os.getenv(f"{prefix}API_KEY"),
