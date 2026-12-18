@@ -33,6 +33,34 @@ Currently in the product foundation and MVP architecture definition phase.
 - `docs/architecture/`: Technical architecture and architectural decisions.
 - `ontology/`: Canonical business ontology and related definitions.
 
+## Analyze a new website locally with Ollama
+
+The complete website-analysis entry point is `scripts/analyze_website_ollama.py`.
+It fetches the public website, applies the OpteraNova ontology, asks a local
+Ollama model for structured evidence-backed knowledge, validates the response,
+and writes JSON results.
+
+On a Linux laptop:
+
+```bash
+ollama serve
+ollama pull llama3.1:8b       # or another model available on the laptop
+uv sync
+chmod +x scripts/analyze_website_ollama.sh
+./scripts/analyze_website_ollama.sh https://example.com llama3.1:8b results/example.json
+```
+
+The output path is optional; without it, the result is written to
+`results/<website-host>.json`. For a larger model, replace `llama3.1:8b` in
+the command. Ollama must be reachable at `http://localhost:11434`.
+
+The Python form exposes additional options:
+
+```bash
+uv run python scripts/analyze_website_ollama.py https://example.com \
+  --model llama3.1:8b --output results/example.json --timeout 600
+```
+
 ## Vision
 
 **Understand the business first. Discover opportunities next. Design meaningful transformation.**
