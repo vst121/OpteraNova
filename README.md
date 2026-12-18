@@ -46,13 +46,15 @@ On a Linux laptop:
 ollama serve
 ollama pull llama3.1:8b       # or another model available on the laptop
 uv sync
+cp .env.example .env         # then set OLLAMA_MODEL to the model you pulled
 chmod +x scripts/analyze_website_ollama.sh
-./scripts/analyze_website_ollama.sh https://example.com llama3.1:8b results/example.json
+./scripts/analyze_website_ollama.sh https://example.com
 ```
 
-The output path is optional; without it, the result is written to
-`results/<website-host>.json`. For a larger model, replace `llama3.1:8b` in
-the command. Ollama must be reachable at `http://localhost:11434`.
+The model, Ollama URL, timeout, size limit, and output directory are read from
+`.env`. The website URL is the only required per-analysis value. The output is
+written to `results/<website-host>.json` by default. Command-line options can
+override `.env` values when needed.
 
 The Python form exposes additional options:
 
