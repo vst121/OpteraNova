@@ -1,0 +1,29 @@
+from fastapi.testclient import TestClient
+
+from opteranova.api.app import create_app
+
+
+def test_create_and_get_assessment() -> None:
+    client = TestClient(create_app())
+
+    created = client.post(
+        "/assessments",
+        json={"organization_entity_id": "org_example"},
+    )
+
+    assert created.status_code == 201
+    payload = created.json()
+    assert payload["organization_entity_id"] == "org_example"
+    assert payload["status"] == "draft"
+
+    fetched = client.get(f"/assessments/{payload['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == payload
+
+
+def test_get_missing_assessment_returns_404() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/assessments/assessment_missing")
+
+    assert response.status_code == 404
