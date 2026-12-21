@@ -63,6 +63,17 @@ uv run python scripts/analyze_website_ollama.py https://example.com \
   --model llama3.1:8b --output results/example.json --timeout 600
 ```
 
+### Persist a complete assessment
+
+After PostgreSQL is running and `OPTERANOVA_DATABASE_URL` is set in `.env`, use
+the end-to-end command. It creates an assessment, stores the website source,
+extracts and validates the knowledge, persists the graph, completes the
+assessment, and writes a report:
+
+```bash
+uv run python scripts/run_website_assessment.py https://example.com
+```
+
 ## Vision
 
 **Understand the business first. Discover opportunities next. Design meaningful transformation.**
