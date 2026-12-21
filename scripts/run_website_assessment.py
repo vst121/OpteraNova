@@ -27,6 +27,7 @@ def main() -> int:
     parser.add_argument("url", help="Public HTTP(S) website URL")
     parser.add_argument("--model", default=os.getenv("OLLAMA_MODEL") or os.getenv("OPTERANOVA_LLM_MODEL"))
     parser.add_argument("--report", type=Path, help="Optional JSON report path")
+    parser.add_argument("--markdown", type=Path, help="Optional Markdown report path")
     args = parser.parse_args()
     if not args.model:
         parser.error("Set OLLAMA_MODEL in .env or pass --model.")
@@ -58,8 +59,31 @@ def main() -> int:
     report_path = args.report or (ROOT / os.getenv("OLLAMA_OUTPUT_DIR", "results") / f"{host}-assessment.json")
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    markdown_path = args.markdown or report_path.with_suffix(".md")
+    entities = graph.entities if graph else []
+    assertions = app.repositories.assertions.get_by_assessment_id(assessment.id)
+    evidence = app.repositories.evidence.get_by_assessment_id(assessment.id)
+    gaps = app.repositories.knowledge_gaps.get_by_assessment_id(assessment.id)
+    lines = [f"# Website assessment: {source.title or source.source_reference}", "",
+             f"- **Website:** {source.source_reference}", f"- **Assessment:** `{completed.id}`", "",
+             "## Executive summary", "",
+             f"The assessment identified **{len(entities)} entities**, **{len(assertions)} assertions**, and **{len(gaps)} open knowledge gaps**.", "",
+             "## Entities", ""]
+    lines.extend(f"- **{item.name}** (`{item.canonical_type}`): {item.description or 'No description provided.'}" for item in entities)
+    if not entities: lines.append("_No entities were extracted._")
+    lines.extend(["", "## Assertions", ""])
+    lines.extend(f"- **{item.subject_id}** — `{item.predicate}` — **{item.object.value}** ({item.epistemic_status.value})" for item in assertions)
+    if not assertions: lines.append("_No assertions were extracted._")
+    lines.extend(["", "## Knowledge gaps", ""])
+    lines.extend(f"- **{item.priority.value.upper()}**: {item.question}" for item in gaps)
+    if not gaps: lines.append("_No knowledge gaps were recorded._")
+    lines.extend(["", "## Evidence", "", f"The analysis stored **{len(evidence)} evidence records**.", ""])
+    lines.extend(f"- `{item.id}`: {item.content[:240]}" for item in evidence)
+    markdown_path.parent.mkdir(parents=True, exist_ok=True)
+    markdown_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Completed assessment: {completed.id}")
     print(f"Saved report: {report_path}")
+    print(f"Saved Markdown summary: {markdown_path}")
     return 0
 
 

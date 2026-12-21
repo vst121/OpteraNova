@@ -68,11 +68,14 @@ uv run python scripts/analyze_website_ollama.py https://example.com \
 After PostgreSQL is running and `OPTERANOVA_DATABASE_URL` is set in `.env`, use
 the end-to-end command. It creates an assessment, stores the website source,
 extracts and validates the knowledge, persists the graph, completes the
-assessment, and writes a report:
+assessment, and writes JSON plus a human-readable Markdown report:
 
 ```bash
 uv run python scripts/run_website_assessment.py https://example.com
 ```
+
+Reports are written to `results/<website-host>-assessment.json` and
+`results/<website-host>-assessment.md`.
 
 ## Vision
 
