@@ -42,6 +42,38 @@ def test_sources_can_be_ingested_and_listed_for_active_assessment() -> None:
     assert len(listed.json()) == 1
 
 
+def test_website_and_document_sources_are_supported() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_multi_source"}).json()
+    client.post(f"/assessments/{created['id']}/start")
+
+    website = client.post(
+        f"/assessments/{created['id']}/sources/website",
+        json={"website_url": "https://example.com", "content": "Example company content", "title": "Example"},
+    )
+    document = client.post(
+        f"/assessments/{created['id']}/sources/document",
+        json={"filename": "brief.txt", "content": "Business brief", "media_type": "text/plain"},
+    )
+
+    assert website.status_code == 201
+    assert website.json()["source_type"] == "website"
+    assert document.status_code == 201
+    assert document.json()["source_type"] == "document"
+
+
+def test_sources_cannot_be_added_to_a_draft_assessment() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_draft_source"}).json()
+
+    response = client.post(
+        f"/assessments/{created['id']}/sources/document",
+        json={"filename": "brief.txt", "content": "Business brief"},
+    )
+
+    assert response.status_code == 409
+
+
 def test_health_endpoint() -> None:
     response = TestClient(create_app()).get("/health")
 
