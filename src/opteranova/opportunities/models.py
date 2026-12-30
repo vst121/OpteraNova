@@ -73,7 +73,8 @@ def opportunities_from_gaps(gaps: list) -> list[Opportunity]:
     """
     result = []
     for gap in gaps:
-        if getattr(gap, "status", None).value != "open":
+        # Deferred gaps remain candidates for later review; resolved gaps do not.
+        if getattr(gap, "status", None).value == "resolved":
             continue
         priority = OpportunityPriority(gap.priority.value)
         result.append(Opportunity(
