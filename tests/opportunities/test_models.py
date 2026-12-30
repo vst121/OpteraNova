@@ -22,6 +22,7 @@ def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
     assert "AI" in opportunities[0].possible_approaches[-1]
     assert opportunities[0].validation_questions
     assert "business owner" in opportunities[0].suggested_next_step
+    assert "Expected business impact" in opportunities[0].evaluation_criteria
 
     proposal = proposal_from_opportunity(opportunities[0])
     assert proposal.opportunity_id == opportunities[0].id

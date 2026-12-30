@@ -29,6 +29,12 @@ class Opportunity(StrictModel):
     possible_approaches: list[str] = Field(default_factory=list)
     validation_questions: list[str] = Field(default_factory=list)
     suggested_next_step: str = "Discuss and validate this candidate with the business owner."
+    evaluation_criteria: list[str] = Field(default_factory=lambda: [
+        "Expected business impact",
+        "Implementation feasibility",
+        "Required effort and investment",
+        "Risks and dependencies",
+    ])
 
 
 class TransformationProposal(StrictModel):

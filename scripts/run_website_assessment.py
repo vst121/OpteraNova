@@ -88,6 +88,7 @@ def main() -> int:
     lines.extend(
         f"- **{item.priority.value.upper()} — {item.title}**: {item.description} "
         f"Approaches to consider: {', '.join(item.possible_approaches)}. "
+        f"Evaluate using: {', '.join(item.evaluation_criteria)}. "
         f"Next step: {item.suggested_next_step} "
         f"Validation questions: {'; '.join(item.validation_questions)}"
         for item in opportunities

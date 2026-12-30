@@ -81,7 +81,8 @@ The reports contain the extracted business entities, assertions, source
 evidence, and open knowledge gaps. They also include MVP-level candidate
 opportunities and draft transformation proposals. Opportunities are derived
 from open knowledge gaps and include a priority, rationale, validation
-questions, and suggested next step. Proposals provide an initial business
+questions, suggested next step, and transparent evaluation criteria covering
+impact, feasibility, effort, and risk. Proposals provide an initial business
 objective, expected outcome, dependencies, and first step.
 
 These are decision-support outputs for human review. They do not claim
