@@ -95,6 +95,17 @@ deployment, use `create_configured_app()`; it selects PostgreSQL when
 `OPTERANOVA_DATABASE_URL` is set and otherwise keeps the local in-memory mode.
 The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 
+### MVP API endpoints
+
+- `GET /health` — liveness check.
+- `POST /assessments` — create an assessment.
+- `GET /assessments` — list assessments, optionally filtered by `status`.
+- `GET /assessments/{id}` — retrieve an assessment.
+- `GET /assessments/{id}/review` — retrieve the review summary.
+- `GET /assessments/{id}/opportunities` — retrieve candidate opportunities.
+- `POST /assessments/{id}/start` — start an assessment.
+- `POST /assessments/{id}/complete` — complete an assessment.
+
 ## Vision
 
 **Understand the business first. Discover opportunities next. Design meaningful transformation.**
