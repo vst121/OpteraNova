@@ -64,6 +64,8 @@ def test_assessment_review_and_lifecycle() -> None:
     assert review.status_code == 200
     assert review.json()["graph_id"]
     assert review.json()["entity_count"] == 0
+    assert review.json()["opportunity_count"] == 0
+    assert review.json()["transformation_proposal_count"] == 0
 
     started = client.post(f"/assessments/{created['id']}/start")
     assert started.status_code == 200

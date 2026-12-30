@@ -41,6 +41,8 @@ class AssessmentReviewResponse(AssessmentResponse):
     assertion_count: int = 0
     evidence_count: int = 0
     knowledge_gap_count: int = 0
+    opportunity_count: int = 0
+    transformation_proposal_count: int = 0
 
 
 def create_app() -> FastAPI:
@@ -82,6 +84,8 @@ def create_app() -> FastAPI:
             assertion_count=len(graph.assertions) if graph else 0,
             evidence_count=len(graph.evidence) if graph else 0,
             knowledge_gap_count=len(graph.knowledge_gaps) if graph else 0,
+            opportunity_count=len(graph.knowledge_gaps) if graph else 0,
+            transformation_proposal_count=len(graph.knowledge_gaps) if graph else 0,
         )
 
     @app.post("/assessments/{assessment_id}/start", response_model=AssessmentResponse)
