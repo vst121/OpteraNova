@@ -84,6 +84,8 @@ def create_app() -> FastAPI:
         try:
             return AssessmentResponse.from_model(workflow.start(assessment_id))
         except ValueError as exc:
+            if str(exc).startswith("Assessment not found:"):
+                raise HTTPException(status_code=404, detail="Assessment not found") from exc
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.post("/assessments/{assessment_id}/complete", response_model=AssessmentResponse)
@@ -91,6 +93,8 @@ def create_app() -> FastAPI:
         try:
             return AssessmentResponse.from_model(workflow.complete(assessment_id))
         except ValueError as exc:
+            if str(exc).startswith("Assessment not found:"):
+                raise HTTPException(status_code=404, detail="Assessment not found") from exc
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return app

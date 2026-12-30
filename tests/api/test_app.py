@@ -48,3 +48,18 @@ def test_assessment_review_and_lifecycle() -> None:
     completed = client.post(f"/assessments/{created['id']}/complete")
     assert completed.status_code == 200
     assert completed.json()["status"] == "completed"
+
+
+def test_lifecycle_rejects_missing_assessment_and_invalid_transition() -> None:
+    client = TestClient(create_app())
+
+    missing = client.post("/assessments/assessment_missing/start")
+    assert missing.status_code == 404
+
+    created = client.post(
+        "/assessments",
+        json={"organization_entity_id": "org_demo"},
+    ).json()
+
+    invalid = client.post(f"/assessments/{created['id']}/complete")
+    assert invalid.status_code == 409
