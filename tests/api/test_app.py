@@ -284,6 +284,13 @@ def test_health_endpoint() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_ready_endpoint_reports_local_storage_mode() -> None:
+    response = TestClient(create_app()).get("/ready")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready", "storage": "memory"}
+
+
 def test_list_assessments_returns_created_items() -> None:
     client = TestClient(create_app())
     first = client.post("/assessments", json={"organization_entity_id": "org_one"}).json()

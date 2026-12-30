@@ -123,6 +123,11 @@ def create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/ready")
+    def ready() -> dict[str, str]:
+        storage = "postgresql" if assessment_repository is not None else "memory"
+        return {"status": "ready", "storage": storage}
+
     repository = assessment_repository or InMemoryAssessmentRepository()
     service = AssessmentService(repository)
     ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")

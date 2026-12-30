@@ -96,9 +96,20 @@ deployment, use `create_configured_app()`; it selects PostgreSQL when
 `OPTERANOVA_DATABASE_URL` is set and otherwise keeps the local in-memory mode.
 The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 
+For a PostgreSQL-backed deployment, apply the schema before starting the API:
+
+```bash
+alembic upgrade head
+```
+
+Then set `OPTERANOVA_DATABASE_URL` and start the ASGI application. The exported
+`opteranova.api.app:app` selects PostgreSQL automatically when that environment
+variable is present.
+
 ### MVP API endpoints
 
 - `GET /health` — liveness check.
+- `GET /ready` — readiness and storage-mode check.
 - `POST /assessments` — create an assessment.
 - `GET /assessments` — list assessments, optionally filtered by `status`.
 - `GET /assessments/{id}` — retrieve an assessment.
