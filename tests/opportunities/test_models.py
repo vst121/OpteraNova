@@ -27,3 +27,15 @@ def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
     assert proposal.opportunity_id == opportunities[0].id
     assert proposal.status == "draft_for_review"
     assert proposal.first_step == opportunities[0].suggested_next_step
+
+
+def test_resolved_knowledge_gap_does_not_create_opportunity() -> None:
+    gap = KnowledgeGap(
+        id="gap_resolved",
+        question="Which system handles orders?",
+        status="resolved",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+
+    assert opportunities_from_gaps([gap]) == []
