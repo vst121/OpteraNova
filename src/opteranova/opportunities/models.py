@@ -31,6 +31,31 @@ class Opportunity(StrictModel):
     suggested_next_step: str = "Discuss and validate this candidate with the business owner."
 
 
+class TransformationProposal(StrictModel):
+    id: str
+    opportunity_id: str
+    title: str
+    business_objective: str
+    expected_outcome: str
+    required_capabilities: list[str] = Field(default_factory=list)
+    dependencies: list[str] = Field(default_factory=list)
+    first_step: str
+    status: str = "draft_for_review"
+
+
+def proposal_from_opportunity(opportunity: Opportunity) -> TransformationProposal:
+    return TransformationProposal(
+        id=f"proposal_{opportunity.id}",
+        opportunity_id=opportunity.id,
+        title=f"Proposal: {opportunity.title.removeprefix('Investigate: ')}",
+        business_objective=opportunity.description,
+        expected_outcome="A validated current-state understanding and an agreed improvement direction.",
+        required_capabilities=["Business owner participation", "Current-state process information", "Evidence-based review"],
+        dependencies=["Opportunity confirmed by the business", "Relevant process and system information available"],
+        first_step=opportunity.suggested_next_step,
+    )
+
+
 def opportunities_from_gaps(gaps: list) -> list[Opportunity]:
     """Create reviewable MVP candidates from open knowledge gaps.
 

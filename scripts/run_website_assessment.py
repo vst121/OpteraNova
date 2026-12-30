@@ -19,7 +19,7 @@ from opteranova.ingestion.processing import WebsiteProcessor
 from opteranova.llm import LLMSettings, create_llm_client
 from opteranova.ontology.loader import load_ontology
 from opteranova.persistence.application import create_postgres_application
-from opteranova.opportunities.models import opportunities_from_gaps
+from opteranova.opportunities.models import opportunities_from_gaps, proposal_from_opportunity
 
 
 def main() -> int:
@@ -66,7 +66,9 @@ def main() -> int:
     evidence = app.repositories.evidence.get_by_assessment_id(assessment.id)
     gaps = app.repositories.knowledge_gaps.get_by_assessment_id(assessment.id)
     opportunities = opportunities_from_gaps(gaps)
+    proposals = [proposal_from_opportunity(item) for item in opportunities]
     report["opportunities"] = [item.model_dump(mode="json") for item in opportunities]
+    report["transformation_proposals"] = [item.model_dump(mode="json") for item in proposals]
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     lines = [f"# Website assessment: {source.title or source.source_reference}", "",
              f"- **Website:** {source.source_reference}", f"- **Assessment:** `{completed.id}`", "",
@@ -90,6 +92,13 @@ def main() -> int:
         for item in opportunities
     )
     if not opportunities: lines.append("_No candidate opportunities were generated._")
+    lines.extend(["", "## Draft transformation proposals", "", "These proposals are planning placeholders and require validation before execution.", ""])
+    lines.extend(
+        f"- **{item.title}**: {item.business_objective} Expected outcome: {item.expected_outcome} "
+        f"First step: {item.first_step}"
+        for item in proposals
+    )
+    if not proposals: lines.append("_No draft proposals were generated._")
     lines.extend(["", "## Evidence", "", f"The analysis stored **{len(evidence)} evidence records**.", ""])
     lines.extend(f"- `{item.id}`: {item.content[:240]}" for item in evidence)
     markdown_path.parent.mkdir(parents=True, exist_ok=True)

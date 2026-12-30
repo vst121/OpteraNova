@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from opteranova.ontology.models import KnowledgeGap
-from opteranova.opportunities.models import opportunities_from_gaps
+from opteranova.opportunities.models import opportunities_from_gaps, proposal_from_opportunity
 
 
 def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
@@ -22,3 +22,8 @@ def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
     assert "AI" in opportunities[0].possible_approaches[-1]
     assert opportunities[0].validation_questions
     assert "business owner" in opportunities[0].suggested_next_step
+
+    proposal = proposal_from_opportunity(opportunities[0])
+    assert proposal.opportunity_id == opportunities[0].id
+    assert proposal.status == "draft_for_review"
+    assert proposal.first_step == opportunities[0].suggested_next_step
