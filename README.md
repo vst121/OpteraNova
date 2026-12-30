@@ -77,6 +77,17 @@ uv run python scripts/run_website_assessment.py https://example.com
 Reports are written to `results/<website-host>-assessment.json` and
 `results/<website-host>-assessment.md`.
 
+The reports contain the extracted business entities, assertions, source
+evidence, and open knowledge gaps. They also include MVP-level candidate
+opportunities and draft transformation proposals. Opportunities are derived
+from open knowledge gaps and include a priority, rationale, validation
+questions, and suggested next step. Proposals provide an initial business
+objective, expected outcome, dependencies, and first step.
+
+These are decision-support outputs for human review. They do not claim
+financial ROI, confirm an operational problem without evidence, or select AI
+and automation as the default solution.
+
 ## Vision
 
 **Understand the business first. Discover opportunities next. Design meaningful transformation.**
