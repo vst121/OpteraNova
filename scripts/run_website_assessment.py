@@ -73,7 +73,8 @@ def main() -> int:
     lines = [f"# Website assessment: {source.title or source.source_reference}", "",
              f"- **Website:** {source.source_reference}", f"- **Assessment:** `{completed.id}`", "",
              "## Executive summary", "",
-             f"The assessment identified **{len(entities)} entities**, **{len(assertions)} assertions**, and **{len(gaps)} open knowledge gaps**.", "",
+             f"The assessment identified **{len(entities)} entities**, **{len(assertions)} assertions**, and **{len(gaps)} open knowledge gaps**.",
+             f"It produced **{len(opportunities)} candidate opportunities** and **{len(proposals)} draft transformation proposals** for human review.", "",
              "## Entities", ""]
     lines.extend(f"- **{item.name}** (`{item.canonical_type}`): {item.description or 'No description provided.'}" for item in entities)
     if not entities: lines.append("_No entities were extracted._")
