@@ -1,5 +1,5 @@
 
-from opteranova.knowledge_graph.models import CompanyAssessment
+from opteranova.knowledge_graph.models import AssessmentStatus, CompanyAssessment
 
 
 class InMemoryAssessmentRepository:
@@ -9,8 +9,11 @@ class InMemoryAssessmentRepository:
     def save(self, assessment: CompanyAssessment) -> None:
         self._assessments[assessment.id] = assessment
 
-    def list_all(self) -> list[CompanyAssessment]:
-        return list(self._assessments.values())
+    def list_all(self, status: AssessmentStatus | None = None) -> list[CompanyAssessment]:
+        assessments = self._assessments.values()
+        if status is not None:
+            assessments = (item for item in assessments if item.status == status)
+        return list(assessments)
 
     def get_by_id(
         self,

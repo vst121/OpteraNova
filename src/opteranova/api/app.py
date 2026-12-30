@@ -6,6 +6,7 @@ from opteranova.assessments.repositories.memory import InMemoryAssessmentReposit
 from opteranova.assessments.service import AssessmentService
 from opteranova.assessments.workflow import AssessmentWorkflow
 from opteranova.knowledge_graph.models import CompanyAssessment
+from opteranova.knowledge_graph.models import AssessmentStatus
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
@@ -57,8 +58,8 @@ def create_app() -> FastAPI:
         return AssessmentResponse.from_model(assessment)
 
     @app.get("/assessments", response_model=list[AssessmentResponse])
-    def list_assessments() -> list[AssessmentResponse]:
-        return [AssessmentResponse.from_model(item) for item in repository.list_all()]
+    def list_assessments(status: AssessmentStatus | None = None) -> list[AssessmentResponse]:
+        return [AssessmentResponse.from_model(item) for item in repository.list_all(status)]
 
     @app.get("/assessments/{assessment_id}", response_model=AssessmentResponse)
     def get_assessment(assessment_id: str) -> AssessmentResponse:

@@ -32,6 +32,19 @@ def test_list_assessments_returns_created_items() -> None:
     assert [item["id"] for item in response.json()] == [first["id"], second["id"]]
 
 
+def test_list_assessments_can_filter_by_status() -> None:
+    client = TestClient(create_app())
+    draft = client.post("/assessments", json={"organization_entity_id": "org_draft"}).json()
+    active = client.post("/assessments", json={"organization_entity_id": "org_active"}).json()
+    client.post(f"/assessments/{active['id']}/start")
+
+    response = client.get("/assessments", params={"status": "in_progress"})
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [active["id"]]
+    assert draft["id"] != active["id"]
+
+
 def test_get_missing_assessment_returns_404() -> None:
     client = TestClient(create_app())
 

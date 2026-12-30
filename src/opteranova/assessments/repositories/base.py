@@ -1,11 +1,11 @@
 
 from typing import Protocol
 
-from opteranova.knowledge_graph.models import CompanyAssessment
+from opteranova.knowledge_graph.models import AssessmentStatus, CompanyAssessment
 
 
 class AssessmentRepository(Protocol):
-    def list_all(self) -> list[CompanyAssessment]:
+    def list_all(self, status: AssessmentStatus | None = None) -> list[CompanyAssessment]:
         ...
 
     def save(self, assessment: CompanyAssessment) -> None:

@@ -9,7 +9,7 @@ from opteranova.knowledge_gaps.repositories.base import KnowledgeGapRepository
 from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepository
 from opteranova.ontology.models import Assertion, Evidence, KnowledgeGap
 from opteranova.ingestion.models import SourceContent
-from opteranova.knowledge_graph.models import CompanyAssessment, CompanyKnowledgeGraph
+from opteranova.knowledge_graph.models import AssessmentStatus, CompanyAssessment, CompanyKnowledgeGraph
 from .models import JsonRecord, SourceRecord
 
 class _JsonRepository:
@@ -37,10 +37,12 @@ class _JsonRepository:
 class PostgresAssessmentRepository(_JsonRepository, AssessmentRepository):
     record_type, model = "assessment", CompanyAssessment
     def save(self, assessment): self._save(assessment, assessment.id)
-    def list_all(self):
+    def list_all(self, status: AssessmentStatus | None = None):
         with self._sessions() as session:
-            rows = session.scalars(select(JsonRecord).where(JsonRecord.record_type == self.record_type)).all()
-            return [self.model.model_validate(row.payload) for row in rows]
+            statement = select(JsonRecord).where(JsonRecord.record_type == self.record_type)
+            rows = session.scalars(statement).all()
+            assessments = [self.model.model_validate(row.payload) for row in rows]
+            return [item for item in assessments if status is None or item.status == status]
     def get_by_id(self, assessment_id): return self._get(assessment_id)
     def delete(self, assessment_id): self._delete(assessment_id)
 
