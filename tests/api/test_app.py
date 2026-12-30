@@ -135,6 +135,14 @@ def test_transformation_proposals_endpoint_returns_drafts() -> None:
     assert response.json()[0]["status"] == "draft_for_review"
 
 
+def test_transformation_proposals_missing_assessment_returns_404() -> None:
+    response = TestClient(create_app()).get(
+        "/assessments/assessment_missing/transformation-proposals"
+    )
+
+    assert response.status_code == 404
+
+
 def test_app_accepts_injected_repositories() -> None:
     client = TestClient(create_app(InMemoryAssessmentRepository(), InMemoryKnowledgeGraphRepository()))
 
