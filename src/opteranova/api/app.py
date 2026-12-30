@@ -132,4 +132,4 @@ def create_configured_app(database_url: str | None = None) -> FastAPI:
     return create_postgres_app(configured_url) if configured_url else create_app()
 
 
-app = create_app()
+app = create_configured_app()
