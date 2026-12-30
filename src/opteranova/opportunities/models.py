@@ -1,0 +1,51 @@
+from enum import Enum
+
+from pydantic import Field
+
+from opteranova.ontology.models import StrictModel
+
+
+class OpportunityPriority(str, Enum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class OpportunityStatus(str, Enum):
+    CANDIDATE = "candidate"
+    REVIEWED = "reviewed"
+    ACCEPTED = "accepted"
+    DISMISSED = "dismissed"
+
+
+class Opportunity(StrictModel):
+    id: str
+    title: str
+    description: str
+    rationale: str
+    source_gap_id: str | None = None
+    priority: OpportunityPriority = OpportunityPriority.MEDIUM
+    status: OpportunityStatus = OpportunityStatus.CANDIDATE
+    possible_approaches: list[str] = Field(default_factory=list)
+
+
+def opportunities_from_gaps(gaps: list) -> list[Opportunity]:
+    """Create reviewable MVP candidates from open knowledge gaps.
+
+    These are discovery prompts, not automated recommendations or ROI claims.
+    """
+    result = []
+    for gap in gaps:
+        if getattr(gap, "status", None).value != "open":
+            continue
+        priority = OpportunityPriority(gap.priority.value)
+        result.append(Opportunity(
+            id=f"opportunity_{gap.id}",
+            title=f"Investigate: {gap.question}",
+            description="Validate this area with the business before selecting a solution.",
+            rationale=gap.reason or "The assessment identified insufficient information in this area.",
+            source_gap_id=gap.id,
+            priority=priority,
+            possible_approaches=["Process improvement", "Information or system improvement", "Automation or AI (only if justified)"],
+        ))
+    return result

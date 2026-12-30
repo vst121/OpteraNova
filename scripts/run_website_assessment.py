@@ -19,6 +19,7 @@ from opteranova.ingestion.processing import WebsiteProcessor
 from opteranova.llm import LLMSettings, create_llm_client
 from opteranova.ontology.loader import load_ontology
 from opteranova.persistence.application import create_postgres_application
+from opteranova.opportunities.models import opportunities_from_gaps
 
 
 def main() -> int:
@@ -64,6 +65,9 @@ def main() -> int:
     assertions = app.repositories.assertions.get_by_assessment_id(assessment.id)
     evidence = app.repositories.evidence.get_by_assessment_id(assessment.id)
     gaps = app.repositories.knowledge_gaps.get_by_assessment_id(assessment.id)
+    opportunities = opportunities_from_gaps(gaps)
+    report["opportunities"] = [item.model_dump(mode="json") for item in opportunities]
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     lines = [f"# Website assessment: {source.title or source.source_reference}", "",
              f"- **Website:** {source.source_reference}", f"- **Assessment:** `{completed.id}`", "",
              "## Executive summary", "",
@@ -77,6 +81,9 @@ def main() -> int:
     lines.extend(["", "## Knowledge gaps", ""])
     lines.extend(f"- **{item.priority.value.upper()}**: {item.question}" for item in gaps)
     if not gaps: lines.append("_No knowledge gaps were recorded._")
+    lines.extend(["", "## Improvement opportunities for review", "", "These are candidate discovery prompts derived from open knowledge gaps. They require business validation; no financial or automation claim is implied.", ""])
+    lines.extend(f"- **{item.priority.value.upper()} — {item.title}**: {item.description} Approaches to consider: {', '.join(item.possible_approaches)}" for item in opportunities)
+    if not opportunities: lines.append("_No candidate opportunities were generated._")
     lines.extend(["", "## Evidence", "", f"The analysis stored **{len(evidence)} evidence records**.", ""])
     lines.extend(f"- `{item.id}`: {item.content[:240]}" for item in evidence)
     markdown_path.parent.mkdir(parents=True, exist_ok=True)

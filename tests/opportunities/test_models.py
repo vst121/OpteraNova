@@ -1,0 +1,22 @@
+from datetime import UTC, datetime
+
+from opteranova.ontology.models import KnowledgeGap
+from opteranova.opportunities.models import opportunities_from_gaps
+
+
+def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
+    gap = KnowledgeGap(
+        id="gap_1",
+        question="How are orders approved?",
+        reason="The public source does not describe the workflow.",
+        priority="high",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+
+    opportunities = opportunities_from_gaps([gap])
+
+    assert len(opportunities) == 1
+    assert opportunities[0].priority.value == "high"
+    assert opportunities[0].source_gap_id == "gap_1"
+    assert "AI" in opportunities[0].possible_approaches[-1]
