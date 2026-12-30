@@ -13,6 +13,8 @@ from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
 from opteranova.assessments.repositories.base import AssessmentRepository
 from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepository
+from opteranova.knowledge_gaps.repositories.base import KnowledgeGapRepository
+from opteranova.opportunities.models import Opportunity, opportunities_from_gaps
 from opteranova.persistence.application import create_postgres_application
 
 
@@ -52,6 +54,7 @@ class AssessmentReviewResponse(AssessmentResponse):
 def create_app(
     assessment_repository: AssessmentRepository | None = None,
     graph_repository: KnowledgeGraphRepository | None = None,
+    knowledge_gap_repository: KnowledgeGapRepository | None = None,
 ) -> FastAPI:
     app = FastAPI(title="OpteraNova API", version="0.1.0")
 
@@ -63,6 +66,7 @@ def create_app(
     service = AssessmentService(repository)
     ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")
     graph_store = graph_repository or InMemoryKnowledgeGraphRepository()
+    gap_store = knowledge_gap_repository
     graph_service = KnowledgeGraphService(ontology, graph_store)
     workflow = AssessmentWorkflow(service, graph_service)
 
@@ -100,6 +104,14 @@ def create_app(
             transformation_proposal_count=len(graph.knowledge_gaps) if graph else 0,
         )
 
+    @app.get("/assessments/{assessment_id}/opportunities", response_model=list[Opportunity])
+    def list_opportunities(assessment_id: str) -> list[Opportunity]:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        if gap_store is None:
+            return []
+        return opportunities_from_gaps(gap_store.get_by_assessment_id(assessment_id))
+
     @app.post("/assessments/{assessment_id}/start", response_model=AssessmentResponse)
     def start_assessment(assessment_id: str) -> AssessmentResponse:
         try:
@@ -128,6 +140,7 @@ def create_postgres_app(database_url: str) -> FastAPI:
     return create_app(
         assessment_repository=application.repositories.assessments,
         graph_repository=application.repositories.graphs,
+        knowledge_gap_repository=application.repositories.knowledge_gaps,
     )
 
 

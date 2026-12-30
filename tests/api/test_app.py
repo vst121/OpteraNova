@@ -68,6 +68,16 @@ def test_review_missing_assessment_returns_404() -> None:
     assert response.status_code == 404
 
 
+def test_opportunities_endpoint_returns_candidates_for_assessment() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_opportunities"}).json()
+
+    response = client.get(f"/assessments/{created['id']}/opportunities")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_app_accepts_injected_repositories() -> None:
     client = TestClient(create_app(InMemoryAssessmentRepository(), InMemoryKnowledgeGraphRepository()))
 
