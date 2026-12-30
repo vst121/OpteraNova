@@ -161,6 +161,28 @@ def test_resolving_gap_removes_its_opportunity() -> None:
     assert after.json() == []
 
 
+def test_deferring_gap_keeps_its_opportunity_for_review() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+    created = client.post("/assessments", json={"organization_entity_id": "org_gap_deferred"}).json()
+    gap = KnowledgeGap(
+        id="gap_deferred",
+        question="Which capability needs more evidence?",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    gaps.save(created["id"], gap)
+
+    client.patch(
+        f"/assessments/{created['id']}/knowledge-gaps/{gap.id}",
+        json={"status": "deferred"},
+    )
+    response = client.get(f"/assessments/{created['id']}/opportunities")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
 def test_text_document_upload_is_extracted_and_stored() -> None:
     client = TestClient(create_app())
     created = client.post("/assessments", json={"organization_entity_id": "org_upload"}).json()
