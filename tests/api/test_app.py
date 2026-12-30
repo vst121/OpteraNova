@@ -63,6 +63,12 @@ def test_app_accepts_injected_repositories() -> None:
     assert response.status_code == 201
 
 
+def test_postgres_app_factory_is_available() -> None:
+    from opteranova.api.app import create_postgres_app
+
+    assert callable(create_postgres_app)
+
+
 def test_assessment_review_and_lifecycle() -> None:
     client = TestClient(create_app())
     created = client.post(

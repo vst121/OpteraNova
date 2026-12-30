@@ -12,6 +12,7 @@ from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
 from opteranova.assessments.repositories.base import AssessmentRepository
 from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepository
+from opteranova.persistence.application import create_postgres_application
 
 
 class CreateAssessmentRequest(BaseModel):
@@ -112,6 +113,16 @@ def create_app(
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return app
+
+
+def create_postgres_app(database_url: str) -> FastAPI:
+    """Create the HTTP app using the shared PostgreSQL application services."""
+    ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")
+    application = create_postgres_application(database_url, ontology)
+    return create_app(
+        assessment_repository=application.repositories.assessments,
+        graph_repository=application.repositories.graphs,
+    )
 
 
 app = create_app()
