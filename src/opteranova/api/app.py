@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from pathlib import Path
 import os
+from datetime import datetime
 
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.assessments.service import AssessmentService
@@ -44,6 +45,12 @@ class SourceResponse(BaseModel):
     source_type: str
     source_reference: str
     title: str | None = None
+
+
+class SourceDetailResponse(SourceResponse):
+    content: str
+    retrieved_at: datetime
+    metadata: dict[str, object] = Field(default_factory=dict)
 
 
 class AssessmentResponse(BaseModel):
@@ -166,6 +173,15 @@ def create_app(
         if repository.get_by_id(assessment_id) is None:
             raise HTTPException(status_code=404, detail="Assessment not found")
         return [SourceResponse.model_validate(item.model_dump()) for item in ingestion.get_sources(assessment_id)]
+
+    @app.get("/assessments/{assessment_id}/sources/{source_id}", response_model=SourceDetailResponse)
+    def get_source(assessment_id: str, source_id: str) -> SourceDetailResponse:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        source = ingestion.get_source(source_id)
+        if source is None or source.assessment_id != assessment_id:
+            raise HTTPException(status_code=404, detail="Source not found")
+        return SourceDetailResponse.model_validate(source.model_dump(mode="json"))
 
     @app.get("/assessments/{assessment_id}/opportunities", response_model=list[Opportunity])
     def list_opportunities(assessment_id: str) -> list[Opportunity]:

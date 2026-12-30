@@ -40,6 +40,9 @@ def test_sources_can_be_ingested_and_listed_for_active_assessment() -> None:
     assert response.json()["source_type"] == "company_profile"
     listed = client.get(f"/assessments/{created['id']}/sources")
     assert len(listed.json()) == 1
+    detail = client.get(f"/assessments/{created['id']}/sources/{response.json()['id']}")
+    assert detail.status_code == 200
+    assert "Example GmbH" in detail.json()["content"]
 
 
 def test_website_and_document_sources_are_supported() -> None:
