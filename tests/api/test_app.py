@@ -3,6 +3,9 @@ from fastapi.testclient import TestClient
 from opteranova.api.app import create_app
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
+from opteranova.knowledge_gaps.repositories.memory import InMemoryKnowledgeGapRepository
+from opteranova.ontology.models import KnowledgeGap
+from datetime import UTC, datetime
 
 
 def test_create_and_get_assessment() -> None:
@@ -76,6 +79,25 @@ def test_opportunities_endpoint_returns_candidates_for_assessment() -> None:
 
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_opportunities_endpoint_returns_open_gap_candidate() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+    created = client.post("/assessments", json={"organization_entity_id": "org_gap"}).json()
+    gaps.save(created["id"], KnowledgeGap(
+        id="gap_api",
+        question="How are customer requests handled?",
+        priority="high",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    ))
+
+    response = client.get(f"/assessments/{created['id']}/opportunities")
+
+    assert response.status_code == 200
+    assert response.json()[0]["source_gap_id"] == "gap_api"
+    assert response.json()[0]["priority"] == "high"
 
 
 def test_app_accepts_injected_repositories() -> None:
