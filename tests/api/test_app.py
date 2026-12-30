@@ -1,10 +1,12 @@
 from fastapi.testclient import TestClient
 
 from opteranova.api.app import create_app
+from opteranova.assertions.repositories.memory import InMemoryAssertionRepository
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 from opteranova.knowledge_gaps.repositories.memory import InMemoryKnowledgeGapRepository
-from opteranova.ontology.models import KnowledgeGap
+from opteranova.ontology.models import Assertion, AssertionObject, KnowledgeGap
+from opteranova.ontology.models import PredicateType
 from opteranova.knowledge_graph.models import CompanyEntity, CompanyKnowledgeGraph
 from datetime import UTC, datetime
 
@@ -220,6 +222,33 @@ def test_entity_can_be_approved_for_human_review() -> None:
 
     assert response.status_code == 200
     assert response.json()["entities"][0]["review_status"] == "approved"
+
+
+def test_assertion_can_be_rejected_for_human_review() -> None:
+    assertions_repo = InMemoryAssertionRepository()
+    client = TestClient(create_app(assertion_repository=assertions_repo))
+    created = client.post("/assessments", json={"organization_entity_id": "org_assertion_review"}).json()
+    assertion = Assertion(
+        id="assertion_review",
+        subject_id="entity_1",
+        subject_type="organization",
+        predicate="has_name",
+        predicate_type=PredicateType.ATTRIBUTE,
+        object=AssertionObject(type="string", value="Example GmbH"),
+        epistemic_status="inferred",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    assertions_repo.save(created["id"], assertion)
+
+    response = client.patch(
+        f"/assessments/{created['id']}/assertions/{assertion.id}/review",
+        json={"status": "rejected", "reviewed_by": "manager@example.com"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["review_status"] == "rejected"
+    assert response.json()["reviewed_by"] == "manager@example.com"
 
 
 def test_knowledge_graph_is_available_for_review() -> None:
