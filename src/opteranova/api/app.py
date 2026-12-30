@@ -10,9 +10,14 @@ from fastapi import File, UploadFile
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.assessments.service import AssessmentService
 from opteranova.assessments.workflow import AssessmentWorkflow
-from opteranova.knowledge_graph.models import CompanyAssessment
+from opteranova.knowledge_graph.models import CompanyAssessment, CompanyKnowledgeGraph
 from opteranova.knowledge_graph.models import AssessmentStatus
-from opteranova.ontology.models import KnowledgeGap, KnowledgeGapStatus
+from opteranova.ontology.models import KnowledgeGap, KnowledgeGapStatus, ReviewStatus
+from opteranova.ontology.models import Assertion, Evidence
+from opteranova.assertions.repositories.base import AssertionRepository
+from opteranova.assertions.repositories.memory import InMemoryAssertionRepository
+from opteranova.evidence.repositories.base import EvidenceRepository
+from opteranova.evidence.repositories.memory import InMemoryEvidenceRepository
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
@@ -70,6 +75,11 @@ class KnowledgeGapStatusUpdate(BaseModel):
     status: KnowledgeGapStatus
 
 
+class ReviewDecision(BaseModel):
+    status: ReviewStatus
+    reviewed_by: str = Field(min_length=1)
+
+
 class AssessmentResponse(BaseModel):
     id: str
     organization_entity_id: str
@@ -104,6 +114,8 @@ def create_app(
     graph_repository: KnowledgeGraphRepository | None = None,
     knowledge_gap_repository: KnowledgeGapRepository | None = None,
     source_repository: SourceContentRepository | None = None,
+    assertion_repository: AssertionRepository | None = None,
+    evidence_repository: EvidenceRepository | None = None,
 ) -> FastAPI:
     app = FastAPI(title="OpteraNova API", version="0.1.0")
 
@@ -117,6 +129,8 @@ def create_app(
     graph_store = graph_repository or InMemoryKnowledgeGraphRepository()
     gap_store = knowledge_gap_repository or InMemoryKnowledgeGapRepository()
     source_store = source_repository or InMemorySourceContentRepository()
+    assertion_store = assertion_repository or InMemoryAssertionRepository()
+    evidence_store = evidence_repository or InMemoryEvidenceRepository()
     ingestion = IngestionWorkflow(
         SourceContentService(source_store), repository,
         CompanyProfileAdapter(), DocumentContentAdapter(), WebsiteContentAdapter(),
@@ -157,6 +171,33 @@ def create_app(
             opportunity_count=len(graph.knowledge_gaps) if graph else 0,
             transformation_proposal_count=len(graph.knowledge_gaps) if graph else 0,
         )
+
+    @app.get("/assessments/{assessment_id}/knowledge-graph", response_model=CompanyKnowledgeGraph)
+    def get_knowledge_graph(assessment_id: str) -> CompanyKnowledgeGraph:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        graph = graph_store.get_by_assessment_id(assessment_id)
+        if graph is None:
+            raise HTTPException(status_code=404, detail="Knowledge graph not found")
+        return graph
+
+    @app.patch("/assessments/{assessment_id}/entities/{entity_id}/review", response_model=CompanyKnowledgeGraph)
+    def review_entity(assessment_id: str, entity_id: str, request: ReviewDecision) -> CompanyKnowledgeGraph:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        graph = graph_store.get_by_assessment_id(assessment_id)
+        if graph is None:
+            raise HTTPException(status_code=404, detail="Knowledge graph not found")
+        if not any(item.id == entity_id for item in graph.entities):
+            raise HTTPException(status_code=404, detail="Entity not found")
+        updated_entities = [
+            item.model_copy(update={"review_status": request.status, "reviewed_by": request.reviewed_by})
+            if item.id == entity_id else item
+            for item in graph.entities
+        ]
+        updated = graph.model_copy(update={"entities": updated_entities, "updated_at": datetime.now(UTC)})
+        graph_store.save(updated)
+        return updated
 
     @app.post("/assessments/{assessment_id}/sources/company-profile", response_model=SourceResponse, status_code=201)
     def ingest_company_profile(assessment_id: str, profile: CompanyProfile) -> SourceResponse:
@@ -254,6 +295,29 @@ def create_app(
             raise HTTPException(status_code=404, detail="Assessment not found")
         return gap_store.get_by_assessment_id(assessment_id)
 
+    @app.get("/assessments/{assessment_id}/assertions", response_model=list[Assertion])
+    def list_assertions(assessment_id: str) -> list[Assertion]:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        return assertion_store.get_by_assessment_id(assessment_id)
+
+    @app.patch("/assessments/{assessment_id}/assertions/{assertion_id}/review", response_model=Assertion)
+    def review_assertion(assessment_id: str, assertion_id: str, request: ReviewDecision) -> Assertion:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        assertion = next((item for item in assertion_store.get_by_assessment_id(assessment_id) if item.id == assertion_id), None)
+        if assertion is None:
+            raise HTTPException(status_code=404, detail="Assertion not found")
+        updated = assertion.model_copy(update={"review_status": request.status, "reviewed_by": request.reviewed_by})
+        assertion_store.save(assessment_id, updated)
+        return updated
+
+    @app.get("/assessments/{assessment_id}/evidence", response_model=list[Evidence])
+    def list_evidence(assessment_id: str) -> list[Evidence]:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        return evidence_store.get_by_assessment_id(assessment_id)
+
     @app.get("/assessments/{assessment_id}/knowledge-gaps/{gap_id}", response_model=KnowledgeGap)
     def get_knowledge_gap(assessment_id: str, gap_id: str) -> KnowledgeGap:
         if repository.get_by_id(assessment_id) is None:
@@ -313,6 +377,8 @@ def create_postgres_app(database_url: str) -> FastAPI:
         graph_repository=application.repositories.graphs,
         knowledge_gap_repository=application.repositories.knowledge_gaps,
         source_repository=application.repositories.sources,
+        assertion_repository=application.repositories.assertions,
+        evidence_repository=application.repositories.evidence,
     )
 
 

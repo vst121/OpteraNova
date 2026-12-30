@@ -111,7 +111,12 @@ The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 - `GET /assessments/{id}/knowledge-gaps` — list knowledge gaps.
 - `GET /assessments/{id}/knowledge-gaps/{gap_id}` — retrieve one knowledge gap.
 - `PATCH /assessments/{id}/knowledge-gaps/{gap_id}` — resolve or defer a gap.
+- `GET /assessments/{id}/assertions` — review extracted assertions and epistemic status.
+- `PATCH /assessments/{id}/assertions/{assertion_id}/review` — approve or reject an assertion.
+- `GET /assessments/{id}/evidence` — review source evidence behind findings.
 - `GET /assessments/{id}/review` — retrieve the review summary.
+- `GET /assessments/{id}/knowledge-graph` — review extracted entities and relationships.
+- `PATCH /assessments/{id}/entities/{entity_id}/review` — approve or reject an entity.
 - `GET /assessments/{id}/opportunities` — retrieve candidate opportunities.
 - `GET /assessments/{id}/transformation-proposals` — retrieve draft proposals.
 - `POST /assessments/{id}/start` — start an assessment.

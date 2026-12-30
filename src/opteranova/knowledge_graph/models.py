@@ -4,7 +4,7 @@ from enum import Enum
 
 from pydantic import Field, model_validator
 
-from opteranova.ontology.models import StrictModel
+from opteranova.ontology.models import ReviewStatus, StrictModel
 
 
 class AssessmentStatus(str, Enum):
@@ -20,6 +20,8 @@ class CompanyEntity(StrictModel):
     name: str
     description: str | None = None
     attributes: dict[str, object] = Field(default_factory=dict)
+    review_status: ReviewStatus = ReviewStatus.PENDING
+    reviewed_by: str | None = None
     created_at: datetime
     updated_at: datetime
 

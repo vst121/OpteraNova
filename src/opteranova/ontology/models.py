@@ -111,6 +111,12 @@ class EpistemicStatus(str, Enum):
     HYPOTHESIS = "hypothesis"
 
 
+class ReviewStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class EvidenceRelationType(str, Enum):
     SUPPORTS = "supports"
     CHALLENGES = "challenges"
@@ -153,6 +159,8 @@ class Assertion(StrictModel):
     object: AssertionObject
 
     epistemic_status: EpistemicStatus
+    review_status: ReviewStatus = ReviewStatus.PENDING
+    reviewed_by: str | None = None
 
     confidence: float | None = Field(
         default=None,

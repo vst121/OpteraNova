@@ -5,6 +5,7 @@ from opteranova.assessments.repositories.memory import InMemoryAssessmentReposit
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 from opteranova.knowledge_gaps.repositories.memory import InMemoryKnowledgeGapRepository
 from opteranova.ontology.models import KnowledgeGap
+from opteranova.knowledge_graph.models import CompanyEntity, CompanyKnowledgeGraph
 from datetime import UTC, datetime
 
 
@@ -181,6 +182,54 @@ def test_deferring_gap_keeps_its_opportunity_for_review() -> None:
 
     assert response.status_code == 200
     assert len(response.json()) == 1
+
+
+def test_review_endpoints_expose_assertions_and_evidence() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_review"}).json()
+
+    assertions = client.get(f"/assessments/{created['id']}/assertions")
+    evidence = client.get(f"/assessments/{created['id']}/evidence")
+
+    assert assertions.status_code == 200
+    assert evidence.status_code == 200
+    assert assertions.json() == []
+    assert evidence.json() == []
+
+
+def test_entity_can_be_approved_for_human_review() -> None:
+    graphs = InMemoryKnowledgeGraphRepository()
+    client = TestClient(create_app(graph_repository=graphs))
+    created = client.post("/assessments", json={"organization_entity_id": "org_entity_review"}).json()
+    graph = graphs.get_by_assessment_id(created["id"])
+    graph = graph.model_copy(update={
+        "entities": [CompanyEntity(
+            id="entity_review",
+            canonical_type="organization",
+            name="Example GmbH",
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
+        )]
+    })
+    graphs.save(graph)
+
+    response = client.patch(
+        f"/assessments/{created['id']}/entities/entity_review/review",
+        json={"status": "approved", "reviewed_by": "manager@example.com"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["entities"][0]["review_status"] == "approved"
+
+
+def test_knowledge_graph_is_available_for_review() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_graph_review"}).json()
+
+    response = client.get(f"/assessments/{created['id']}/knowledge-graph")
+
+    assert response.status_code == 200
+    assert response.json()["assessment_id"] == created["id"]
 
 
 def test_text_document_upload_is_extracted_and_stored() -> None:
