@@ -10,6 +10,8 @@ from opteranova.knowledge_graph.models import AssessmentStatus
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
+from opteranova.assessments.repositories.base import AssessmentRepository
+from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepository
 
 
 class CreateAssessmentRequest(BaseModel):
@@ -45,13 +47,16 @@ class AssessmentReviewResponse(AssessmentResponse):
     transformation_proposal_count: int = 0
 
 
-def create_app() -> FastAPI:
+def create_app(
+    assessment_repository: AssessmentRepository | None = None,
+    graph_repository: KnowledgeGraphRepository | None = None,
+) -> FastAPI:
     app = FastAPI(title="OpteraNova API", version="0.1.0")
-    repository = InMemoryAssessmentRepository()
+    repository = assessment_repository or InMemoryAssessmentRepository()
     service = AssessmentService(repository)
     ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")
-    graph_repository = InMemoryKnowledgeGraphRepository()
-    graph_service = KnowledgeGraphService(ontology, graph_repository)
+    graph_store = graph_repository or InMemoryKnowledgeGraphRepository()
+    graph_service = KnowledgeGraphService(ontology, graph_store)
     workflow = AssessmentWorkflow(service, graph_service)
 
     @app.post("/assessments", response_model=AssessmentResponse, status_code=201)
@@ -75,7 +80,7 @@ def create_app() -> FastAPI:
         assessment = repository.get_by_id(assessment_id)
         if assessment is None:
             raise HTTPException(status_code=404, detail="Assessment not found")
-        graph = graph_repository.get_by_assessment_id(assessment_id)
+        graph = graph_store.get_by_assessment_id(assessment_id)
         return AssessmentReviewResponse(
             **AssessmentResponse.from_model(assessment).model_dump(),
             graph_id=graph.id if graph else None,

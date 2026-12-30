@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
 from opteranova.api.app import create_app
+from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
+from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 
 
 def test_create_and_get_assessment() -> None:
@@ -51,6 +53,14 @@ def test_get_missing_assessment_returns_404() -> None:
     response = client.get("/assessments/assessment_missing")
 
     assert response.status_code == 404
+
+
+def test_app_accepts_injected_repositories() -> None:
+    client = TestClient(create_app(InMemoryAssessmentRepository(), InMemoryKnowledgeGraphRepository()))
+
+    response = client.post("/assessments", json={"organization_entity_id": "org_injected"})
+
+    assert response.status_code == 201
 
 
 def test_assessment_review_and_lifecycle() -> None:
