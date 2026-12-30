@@ -23,6 +23,13 @@ def test_create_and_get_assessment() -> None:
     assert fetched.json() == payload
 
 
+def test_health_endpoint() -> None:
+    response = TestClient(create_app()).get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_list_assessments_returns_created_items() -> None:
     client = TestClient(create_app())
     first = client.post("/assessments", json={"organization_entity_id": "org_one"}).json()

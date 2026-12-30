@@ -54,6 +54,11 @@ def create_app(
     graph_repository: KnowledgeGraphRepository | None = None,
 ) -> FastAPI:
     app = FastAPI(title="OpteraNova API", version="0.1.0")
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
     repository = assessment_repository or InMemoryAssessmentRepository()
     service = AssessmentService(repository)
     ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")
