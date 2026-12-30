@@ -105,6 +105,7 @@ The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 - `POST /assessments/{id}/sources/website` — add website content.
 - `POST /assessments/{id}/sources/website/fetch` — fetch and add a public website.
 - `POST /assessments/{id}/sources/document` — add document content.
+- `POST /assessments/{id}/sources/document/upload` — upload and extract a PDF, DOCX, TXT, or Markdown document (maximum 5 MB).
 - `GET /assessments/{id}/sources` — list assessment sources.
 - `GET /assessments/{id}/sources/{source_id}` — retrieve source content and metadata.
 - `GET /assessments/{id}/review` — retrieve the review summary.

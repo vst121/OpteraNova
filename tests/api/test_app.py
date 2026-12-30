@@ -114,6 +114,22 @@ def test_source_cannot_be_read_through_another_assessment() -> None:
     assert response.status_code == 404
 
 
+def test_text_document_upload_is_extracted_and_stored() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_upload"}).json()
+    client.post(f"/assessments/{created['id']}/start")
+
+    response = client.post(
+        f"/assessments/{created['id']}/sources/document/upload",
+        files={"file": ("brief.txt", b"Uploaded business brief", "text/plain")},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["source_type"] == "document"
+    detail = client.get(f"/assessments/{created['id']}/sources/{response.json()['id']}")
+    assert detail.json()["content"] == "Uploaded business brief"
+
+
 def test_health_endpoint() -> None:
     response = TestClient(create_app()).get("/health")
 

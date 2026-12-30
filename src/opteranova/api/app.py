@@ -2,7 +2,10 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from pathlib import Path
 import os
+import tempfile
+from pathlib import Path as FilePath
 from datetime import datetime
+from fastapi import File, UploadFile
 
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.assessments.service import AssessmentService
@@ -27,6 +30,7 @@ from opteranova.ingestion.adapters.company_profile import CompanyProfileAdapter
 from opteranova.ingestion.adapters.document import DocumentContentAdapter
 from opteranova.ingestion.adapters.website import WebsiteContentAdapter
 from opteranova.ingestion.processing import WebsiteProcessor
+from opteranova.ingestion.processing import DocumentProcessor
 from opteranova.opportunities.models import (
     Opportunity,
     TransformationProposal,
@@ -42,6 +46,9 @@ class CreateAssessmentRequest(BaseModel):
 
 class WebsiteFetchRequest(BaseModel):
     website_url: str = Field(min_length=1)
+
+
+MAX_UPLOAD_BYTES = 5_000_000
 
 
 class SourceResponse(BaseModel):
@@ -184,6 +191,35 @@ def create_app(
         except ValueError as exc:
             status = 404 if "does not exist" in str(exc) else 409
             raise HTTPException(status_code=status, detail=str(exc)) from exc
+        return SourceResponse.model_validate(source.model_dump())
+
+    @app.post("/assessments/{assessment_id}/sources/document/upload", response_model=SourceResponse, status_code=201)
+    async def upload_document(assessment_id: str, file: UploadFile = File(...)) -> SourceResponse:
+        if not file.filename:
+            raise HTTPException(status_code=422, detail="A filename is required")
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Document exceeds the 5 MB size limit")
+        temporary_path: FilePath | None = None
+        try:
+            suffix = FilePath(file.filename).suffix
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as temporary:
+                temporary.write(content)
+                temporary_path = FilePath(temporary.name)
+            document = DocumentProcessor().process(
+                temporary_path,
+                media_type=file.content_type,
+            ).model_copy(update={"filename": file.filename})
+            source = ingestion.ingest_document(document, assessment_id)
+        except ValueError as exc:
+            if "does not exist" in str(exc):
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            if "Cannot ingest" in str(exc) or "status" in str(exc):
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
         return SourceResponse.model_validate(source.model_dump())
 
     @app.get("/assessments/{assessment_id}/sources", response_model=list[SourceResponse])
