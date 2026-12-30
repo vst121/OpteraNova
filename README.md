@@ -31,6 +31,8 @@ Currently in the product foundation and MVP architecture definition phase.
 
 - `docs/product/`: Product vision, objectives, and MVP definition.
 - `docs/architecture/`: Technical architecture and architectural decisions.
+- `docs/product/mvp-demo-guide.md`: Repeatable MVP demonstration workflow.
+- `docs/product/mvp-release-checklist.md`: MVP verification and release checklist.
 - `ontology/`: Canonical business ontology and related definitions.
 
 ## Analyze a new website locally with Ollama
