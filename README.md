@@ -103,6 +103,7 @@ The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 - `GET /assessments/{id}` — retrieve an assessment.
 - `GET /assessments/{id}/review` — retrieve the review summary.
 - `GET /assessments/{id}/opportunities` — retrieve candidate opportunities.
+- `GET /assessments/{id}/transformation-proposals` — retrieve draft proposals.
 - `POST /assessments/{id}/start` — start an assessment.
 - `POST /assessments/{id}/complete` — complete an assessment.
 

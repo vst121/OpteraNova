@@ -15,7 +15,12 @@ from opteranova.assessments.repositories.base import AssessmentRepository
 from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepository
 from opteranova.knowledge_gaps.repositories.base import KnowledgeGapRepository
 from opteranova.knowledge_gaps.repositories.memory import InMemoryKnowledgeGapRepository
-from opteranova.opportunities.models import Opportunity, opportunities_from_gaps
+from opteranova.opportunities.models import (
+    Opportunity,
+    TransformationProposal,
+    opportunities_from_gaps,
+    proposal_from_opportunity,
+)
 from opteranova.persistence.application import create_postgres_application
 
 
@@ -110,6 +115,15 @@ def create_app(
         if repository.get_by_id(assessment_id) is None:
             raise HTTPException(status_code=404, detail="Assessment not found")
         return opportunities_from_gaps(gap_store.get_by_assessment_id(assessment_id))
+
+    @app.get("/assessments/{assessment_id}/transformation-proposals", response_model=list[TransformationProposal])
+    def list_transformation_proposals(assessment_id: str) -> list[TransformationProposal]:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        return [
+            proposal_from_opportunity(item)
+            for item in opportunities_from_gaps(gap_store.get_by_assessment_id(assessment_id))
+        ]
 
     @app.post("/assessments/{assessment_id}/start", response_model=AssessmentResponse)
     def start_assessment(assessment_id: str) -> AssessmentResponse:

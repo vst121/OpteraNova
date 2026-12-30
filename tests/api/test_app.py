@@ -118,6 +118,23 @@ def test_opportunities_endpoint_excludes_resolved_gaps() -> None:
     assert response.json() == []
 
 
+def test_transformation_proposals_endpoint_returns_drafts() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+    created = client.post("/assessments", json={"organization_entity_id": "org_proposals"}).json()
+    gaps.save(created["id"], KnowledgeGap(
+        id="gap_proposal",
+        question="How are requests coordinated?",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    ))
+
+    response = client.get(f"/assessments/{created['id']}/transformation-proposals")
+
+    assert response.status_code == 200
+    assert response.json()[0]["status"] == "draft_for_review"
+
+
 def test_app_accepts_injected_repositories() -> None:
     client = TestClient(create_app(InMemoryAssessmentRepository(), InMemoryKnowledgeGraphRepository()))
 
