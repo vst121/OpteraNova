@@ -56,6 +56,10 @@ def create_app() -> FastAPI:
         assessment = workflow.create(request.organization_entity_id, ontology)
         return AssessmentResponse.from_model(assessment)
 
+    @app.get("/assessments", response_model=list[AssessmentResponse])
+    def list_assessments() -> list[AssessmentResponse]:
+        return [AssessmentResponse.from_model(item) for item in repository.list_all()]
+
     @app.get("/assessments/{assessment_id}", response_model=AssessmentResponse)
     def get_assessment(assessment_id: str) -> AssessmentResponse:
         assessment = repository.get_by_id(assessment_id)

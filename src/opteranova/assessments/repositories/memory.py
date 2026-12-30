@@ -9,6 +9,9 @@ class InMemoryAssessmentRepository:
     def save(self, assessment: CompanyAssessment) -> None:
         self._assessments[assessment.id] = assessment
 
+    def list_all(self) -> list[CompanyAssessment]:
+        return list(self._assessments.values())
+
     def get_by_id(
         self,
         assessment_id: str,

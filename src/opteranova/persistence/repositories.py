@@ -37,6 +37,10 @@ class _JsonRepository:
 class PostgresAssessmentRepository(_JsonRepository, AssessmentRepository):
     record_type, model = "assessment", CompanyAssessment
     def save(self, assessment): self._save(assessment, assessment.id)
+    def list_all(self):
+        with self._sessions() as session:
+            rows = session.scalars(select(JsonRecord).where(JsonRecord.record_type == self.record_type)).all()
+            return [self.model.model_validate(row.payload) for row in rows]
     def get_by_id(self, assessment_id): return self._get(assessment_id)
     def delete(self, assessment_id): self._delete(assessment_id)
 

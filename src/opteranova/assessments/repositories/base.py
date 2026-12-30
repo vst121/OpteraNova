@@ -5,6 +5,9 @@ from opteranova.knowledge_graph.models import CompanyAssessment
 
 
 class AssessmentRepository(Protocol):
+    def list_all(self) -> list[CompanyAssessment]:
+        ...
+
     def save(self, assessment: CompanyAssessment) -> None:
         ...
 
