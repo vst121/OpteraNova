@@ -100,6 +100,24 @@ def test_opportunities_endpoint_returns_open_gap_candidate() -> None:
     assert response.json()[0]["priority"] == "high"
 
 
+def test_opportunities_endpoint_excludes_resolved_gaps() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+    created = client.post("/assessments", json={"organization_entity_id": "org_resolved"}).json()
+    gaps.save(created["id"], KnowledgeGap(
+        id="gap_closed_api",
+        question="What was already resolved?",
+        status="resolved",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    ))
+
+    response = client.get(f"/assessments/{created['id']}/opportunities")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_app_accepts_injected_repositories() -> None:
     client = TestClient(create_app(InMemoryAssessmentRepository(), InMemoryKnowledgeGraphRepository()))
 
