@@ -20,3 +20,5 @@ def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
     assert opportunities[0].priority.value == "high"
     assert opportunities[0].source_gap_id == "gap_1"
     assert "AI" in opportunities[0].possible_approaches[-1]
+    assert opportunities[0].validation_questions
+    assert "business owner" in opportunities[0].suggested_next_step

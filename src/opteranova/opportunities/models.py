@@ -27,6 +27,8 @@ class Opportunity(StrictModel):
     priority: OpportunityPriority = OpportunityPriority.MEDIUM
     status: OpportunityStatus = OpportunityStatus.CANDIDATE
     possible_approaches: list[str] = Field(default_factory=list)
+    validation_questions: list[str] = Field(default_factory=list)
+    suggested_next_step: str = "Discuss and validate this candidate with the business owner."
 
 
 def opportunities_from_gaps(gaps: list) -> list[Opportunity]:
@@ -47,5 +49,11 @@ def opportunities_from_gaps(gaps: list) -> list[Opportunity]:
             source_gap_id=gap.id,
             priority=priority,
             possible_approaches=["Process improvement", "Information or system improvement", "Automation or AI (only if justified)"],
+            validation_questions=[
+                "Does this issue occur in the organization today?",
+                "Who is affected and what business outcome is impacted?",
+                "What evidence or internal data would confirm the opportunity?",
+            ],
+            suggested_next_step="Interview the responsible business owner and collect current-state evidence.",
         ))
     return result

@@ -82,7 +82,13 @@ def main() -> int:
     lines.extend(f"- **{item.priority.value.upper()}**: {item.question}" for item in gaps)
     if not gaps: lines.append("_No knowledge gaps were recorded._")
     lines.extend(["", "## Improvement opportunities for review", "", "These are candidate discovery prompts derived from open knowledge gaps. They require business validation; no financial or automation claim is implied.", ""])
-    lines.extend(f"- **{item.priority.value.upper()} — {item.title}**: {item.description} Approaches to consider: {', '.join(item.possible_approaches)}" for item in opportunities)
+    lines.extend(
+        f"- **{item.priority.value.upper()} — {item.title}**: {item.description} "
+        f"Approaches to consider: {', '.join(item.possible_approaches)}. "
+        f"Next step: {item.suggested_next_step} "
+        f"Validation questions: {'; '.join(item.validation_questions)}"
+        for item in opportunities
+    )
     if not opportunities: lines.append("_No candidate opportunities were generated._")
     lines.extend(["", "## Evidence", "", f"The analysis stored **{len(evidence)} evidence records**.", ""])
     lines.extend(f"- `{item.id}`: {item.content[:240]}" for item in evidence)
