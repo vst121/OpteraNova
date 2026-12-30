@@ -26,6 +26,7 @@ from opteranova.ingestion.workflow import IngestionWorkflow
 from opteranova.ingestion.adapters.company_profile import CompanyProfileAdapter
 from opteranova.ingestion.adapters.document import DocumentContentAdapter
 from opteranova.ingestion.adapters.website import WebsiteContentAdapter
+from opteranova.ingestion.processing import WebsiteProcessor
 from opteranova.opportunities.models import (
     Opportunity,
     TransformationProposal,
@@ -37,6 +38,10 @@ from opteranova.persistence.application import create_postgres_application
 
 class CreateAssessmentRequest(BaseModel):
     organization_entity_id: str = Field(min_length=1)
+
+
+class WebsiteFetchRequest(BaseModel):
+    website_url: str = Field(min_length=1)
 
 
 class SourceResponse(BaseModel):
@@ -157,6 +162,19 @@ def create_app(
         except ValueError as exc:
             status = 404 if "does not exist" in str(exc) else 409
             raise HTTPException(status_code=status, detail=str(exc)) from exc
+        return SourceResponse.model_validate(source.model_dump())
+
+    @app.post("/assessments/{assessment_id}/sources/website/fetch", response_model=SourceResponse, status_code=201)
+    def fetch_website(assessment_id: str, request: WebsiteFetchRequest) -> SourceResponse:
+        try:
+            website = WebsiteProcessor().process(request.website_url)
+            source = ingestion.ingest_website(website, assessment_id)
+        except ValueError as exc:
+            if "does not exist" in str(exc):
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            if "status" in str(exc) or "Cannot ingest" in str(exc):
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         return SourceResponse.model_validate(source.model_dump())
 
     @app.post("/assessments/{assessment_id}/sources/document", response_model=SourceResponse, status_code=201)
