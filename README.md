@@ -88,6 +88,13 @@ These are decision-support outputs for human review. They do not claim
 financial ROI, confirm an operational problem without evidence, or select AI
 and automation as the default solution.
 
+### API application modes
+
+The API can run locally with in-memory repositories through `create_app()`. For
+deployment, use `create_configured_app()`; it selects PostgreSQL when
+`OPTERANOVA_DATABASE_URL` is set and otherwise keeps the local in-memory mode.
+The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
+
 ## Vision
 
 **Understand the business first. Discover opportunities next. Design meaningful transformation.**
