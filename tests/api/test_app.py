@@ -62,6 +62,12 @@ def test_get_missing_assessment_returns_404() -> None:
     assert response.status_code == 404
 
 
+def test_review_missing_assessment_returns_404() -> None:
+    response = TestClient(create_app()).get("/assessments/assessment_missing/review")
+
+    assert response.status_code == 404
+
+
 def test_app_accepts_injected_repositories() -> None:
     client = TestClient(create_app(InMemoryAssessmentRepository(), InMemoryKnowledgeGraphRepository()))
 
