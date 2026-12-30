@@ -298,6 +298,34 @@ def test_minimal_ui_is_available() -> None:
     assert "OpteraNova" in response.text
 
 
+def test_mvp_end_to_end_workflow() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+
+    created = client.post("/assessments", json={"organization_entity_id": "org_e2e"}).json()
+    assessment_id = created["id"]
+    assert created["status"] == "draft"
+
+    assert client.post(f"/assessments/{assessment_id}/start").json()["status"] == "in_progress"
+    source = client.post(
+        f"/assessments/{assessment_id}/sources/company-profile",
+        json={"company_name": "Example GmbH", "industry": "Manufacturing"},
+    )
+    assert source.status_code == 201
+
+    gaps.save(assessment_id, KnowledgeGap(
+        id="gap_e2e",
+        question="How are production orders coordinated?",
+        priority="high",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    ))
+    assert len(client.get(f"/assessments/{assessment_id}/knowledge-gaps").json()) == 1
+    assert len(client.get(f"/assessments/{assessment_id}/opportunities").json()) == 1
+    assert len(client.get(f"/assessments/{assessment_id}/transformation-proposals").json()) == 1
+    assert client.post(f"/assessments/{assessment_id}/complete").json()["status"] == "completed"
+
+
 def test_list_assessments_returns_created_items() -> None:
     client = TestClient(create_app())
     first = client.post("/assessments", json={"organization_entity_id": "org_one"}).json()
