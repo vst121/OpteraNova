@@ -114,6 +114,53 @@ def test_source_cannot_be_read_through_another_assessment() -> None:
     assert response.status_code == 404
 
 
+def test_knowledge_gaps_can_be_reviewed_and_updated() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+    created = client.post("/assessments", json={"organization_entity_id": "org_gaps"}).json()
+    gap = KnowledgeGap(
+        id="gap_review",
+        question="Which process causes delays?",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    gaps.save(created["id"], gap)
+
+    listed = client.get(f"/assessments/{created['id']}/knowledge-gaps")
+    updated = client.patch(
+        f"/assessments/{created['id']}/knowledge-gaps/{gap.id}",
+        json={"status": "resolved"},
+    )
+
+    assert listed.status_code == 200
+    assert listed.json()[0]["id"] == gap.id
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "resolved"
+
+
+def test_resolving_gap_removes_its_opportunity() -> None:
+    gaps = InMemoryKnowledgeGapRepository()
+    client = TestClient(create_app(knowledge_gap_repository=gaps))
+    created = client.post("/assessments", json={"organization_entity_id": "org_gap_lifecycle"}).json()
+    gap = KnowledgeGap(
+        id="gap_lifecycle",
+        question="How is work prioritized?",
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
+    )
+    gaps.save(created["id"], gap)
+
+    before = client.get(f"/assessments/{created['id']}/opportunities")
+    client.patch(
+        f"/assessments/{created['id']}/knowledge-gaps/{gap.id}",
+        json={"status": "resolved"},
+    )
+    after = client.get(f"/assessments/{created['id']}/opportunities")
+
+    assert len(before.json()) == 1
+    assert after.json() == []
+
+
 def test_text_document_upload_is_extracted_and_stored() -> None:
     client = TestClient(create_app())
     created = client.post("/assessments", json={"organization_entity_id": "org_upload"}).json()

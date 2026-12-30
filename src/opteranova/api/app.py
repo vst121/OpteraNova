@@ -4,7 +4,7 @@ from pathlib import Path
 import os
 import tempfile
 from pathlib import Path as FilePath
-from datetime import datetime
+from datetime import UTC, datetime
 from fastapi import File, UploadFile
 
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
@@ -12,6 +12,7 @@ from opteranova.assessments.service import AssessmentService
 from opteranova.assessments.workflow import AssessmentWorkflow
 from opteranova.knowledge_graph.models import CompanyAssessment
 from opteranova.knowledge_graph.models import AssessmentStatus
+from opteranova.ontology.models import KnowledgeGap, KnowledgeGapStatus
 from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
 from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
@@ -63,6 +64,10 @@ class SourceDetailResponse(SourceResponse):
     content: str
     retrieved_at: datetime
     metadata: dict[str, object] = Field(default_factory=dict)
+
+
+class KnowledgeGapStatusUpdate(BaseModel):
+    status: KnowledgeGapStatus
 
 
 class AssessmentResponse(BaseModel):
@@ -242,6 +247,32 @@ def create_app(
         if repository.get_by_id(assessment_id) is None:
             raise HTTPException(status_code=404, detail="Assessment not found")
         return opportunities_from_gaps(gap_store.get_by_assessment_id(assessment_id))
+
+    @app.get("/assessments/{assessment_id}/knowledge-gaps", response_model=list[KnowledgeGap])
+    def list_knowledge_gaps(assessment_id: str) -> list[KnowledgeGap]:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        return gap_store.get_by_assessment_id(assessment_id)
+
+    @app.get("/assessments/{assessment_id}/knowledge-gaps/{gap_id}", response_model=KnowledgeGap)
+    def get_knowledge_gap(assessment_id: str, gap_id: str) -> KnowledgeGap:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        gap = next((item for item in gap_store.get_by_assessment_id(assessment_id) if item.id == gap_id), None)
+        if gap is None:
+            raise HTTPException(status_code=404, detail="Knowledge gap not found")
+        return gap
+
+    @app.patch("/assessments/{assessment_id}/knowledge-gaps/{gap_id}", response_model=KnowledgeGap)
+    def update_knowledge_gap(
+        assessment_id: str,
+        gap_id: str,
+        request: KnowledgeGapStatusUpdate,
+    ) -> KnowledgeGap:
+        gap = get_knowledge_gap(assessment_id, gap_id)
+        updated = gap.model_copy(update={"status": request.status, "updated_at": datetime.now(UTC)})
+        gap_store.save(assessment_id, updated)
+        return updated
 
     @app.get("/assessments/{assessment_id}/transformation-proposals", response_model=list[TransformationProposal])
     def list_transformation_proposals(assessment_id: str) -> list[TransformationProposal]:

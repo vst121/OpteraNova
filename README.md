@@ -108,6 +108,9 @@ The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 - `POST /assessments/{id}/sources/document/upload` — upload and extract a PDF, DOCX, TXT, or Markdown document (maximum 5 MB).
 - `GET /assessments/{id}/sources` — list assessment sources.
 - `GET /assessments/{id}/sources/{source_id}` — retrieve source content and metadata.
+- `GET /assessments/{id}/knowledge-gaps` — list knowledge gaps.
+- `GET /assessments/{id}/knowledge-gaps/{gap_id}` — retrieve one knowledge gap.
+- `PATCH /assessments/{id}/knowledge-gaps/{gap_id}` — resolve or defer a gap.
 - `GET /assessments/{id}/review` — retrieve the review summary.
 - `GET /assessments/{id}/opportunities` — retrieve candidate opportunities.
 - `GET /assessments/{id}/transformation-proposals` — retrieve draft proposals.
