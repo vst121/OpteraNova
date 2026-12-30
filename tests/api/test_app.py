@@ -69,6 +69,13 @@ def test_postgres_app_factory_is_available() -> None:
     assert callable(create_postgres_app)
 
 
+def test_configured_app_defaults_to_local_mvp() -> None:
+    from opteranova.api.app import create_configured_app
+
+    client = TestClient(create_configured_app(database_url=""))
+    assert client.get("/assessments").status_code == 200
+
+
 def test_assessment_review_and_lifecycle() -> None:
     client = TestClient(create_app())
     created = client.post(

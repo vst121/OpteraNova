@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from pathlib import Path
+import os
 
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.assessments.service import AssessmentService
@@ -123,6 +124,12 @@ def create_postgres_app(database_url: str) -> FastAPI:
         assessment_repository=application.repositories.assessments,
         graph_repository=application.repositories.graphs,
     )
+
+
+def create_configured_app(database_url: str | None = None) -> FastAPI:
+    """Use PostgreSQL when configured; otherwise provide the local MVP app."""
+    configured_url = database_url or os.getenv("OPTERANOVA_DATABASE_URL")
+    return create_postgres_app(configured_url) if configured_url else create_app()
 
 
 app = create_app()
