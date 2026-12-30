@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path as FilePath
 from datetime import UTC, datetime
 from fastapi import File, UploadFile
+from fastapi.responses import HTMLResponse
 
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.assessments.service import AssessmentService
@@ -122,6 +123,28 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/ui", response_class=HTMLResponse)
+    def ui() -> str:
+        return """<!doctype html>
+<html><head><meta charset="utf-8"><title>OpteraNova MVP</title>
+<style>body{font-family:system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}button{margin:.25rem;padding:.5rem}section{border:1px solid #ddd;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;background:#f6f6f6;padding:1rem}</style></head>
+<body><h1>OpteraNova</h1><p>Business discovery MVP</p>
+<section><h2>Create assessment</h2><input id="org" placeholder="Organization ID"><button onclick="createAssessment()">Create</button></section>
+<section><h2>Assessments</h2><button onclick="loadAssessments()">Refresh</button><div id="assessments"></div></section>
+<section><h2>Sources</h2><input id="sourceAssessment" placeholder="Assessment ID"><input id="company" placeholder="Company name"><button onclick="addProfile()">Add profile</button><input id="website" placeholder="https://example.com"><button onclick="fetchWebsite()">Fetch website</button><button onclick="loadSources()">List sources</button><pre id="sources"></pre></section>
+<section><h2>Review</h2><pre id="output">Select an assessment.</pre></section>
+<script>
+async function api(url, options){const r=await fetch(url,options);const data=await r.json();if(!r.ok)throw Error(data.detail||r.status);return data}
+async function createAssessment(){const organization_entity_id=document.getElementById('org').value;await api('/assessments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({organization_entity_id})});loadAssessments()}
+async function loadAssessments(){const items=await api('/assessments');document.getElementById('assessments').innerHTML=items.map(x=>`<div><b>${x.organization_entity_id}</b> — ${x.status} <button onclick="start('${x.id}')">Start</button><button onclick="review('${x.id}')">Review</button></div>`).join('')||'No assessments.'}
+async function start(id){await api('/assessments/'+id+'/start',{method:'POST'});loadAssessments()}
+async function addProfile(){const id=document.getElementById('sourceAssessment').value;await api('/assessments/'+id+'/sources/company-profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({company_name:document.getElementById('company').value})});loadSources()}
+async function fetchWebsite(){const id=document.getElementById('sourceAssessment').value;await api('/assessments/'+id+'/sources/website/fetch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({website_url:document.getElementById('website').value})});loadSources()}
+async function loadSources(){const id=document.getElementById('sourceAssessment').value;const data=await api('/assessments/'+id+'/sources');document.getElementById('sources').textContent=JSON.stringify(data,null,2)}
+async function review(id){const data={review:await api('/assessments/'+id+'/review'),opportunities:await api('/assessments/'+id+'/opportunities'),proposals:await api('/assessments/'+id+'/transformation-proposals')};document.getElementById('output').textContent=JSON.stringify(data,null,2)}
+loadAssessments();
+</script></body></html>"""
 
     @app.get("/ready")
     def ready() -> dict[str, str]:

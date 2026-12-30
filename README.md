@@ -110,6 +110,7 @@ variable is present.
 
 - `GET /health` — liveness check.
 - `GET /ready` — readiness and storage-mode check.
+- `GET /ui` — minimal browser UI for the MVP workflow.
 - `POST /assessments` — create an assessment.
 - `GET /assessments` — list assessments, optionally filtered by `status`.
 - `GET /assessments/{id}` — retrieve an assessment.
