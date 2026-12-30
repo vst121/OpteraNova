@@ -99,6 +99,21 @@ def test_sources_for_missing_assessment_return_404() -> None:
     assert response.status_code == 404
 
 
+def test_source_cannot_be_read_through_another_assessment() -> None:
+    client = TestClient(create_app())
+    first = client.post("/assessments", json={"organization_entity_id": "org_first"}).json()
+    second = client.post("/assessments", json={"organization_entity_id": "org_second"}).json()
+    client.post(f"/assessments/{first['id']}/start")
+    source = client.post(
+        f"/assessments/{first['id']}/sources/document",
+        json={"filename": "private.txt", "content": "Private source"},
+    ).json()
+
+    response = client.get(f"/assessments/{second['id']}/sources/{source['id']}")
+
+    assert response.status_code == 404
+
+
 def test_health_endpoint() -> None:
     response = TestClient(create_app()).get("/health")
 
