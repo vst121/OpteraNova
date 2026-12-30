@@ -4,7 +4,10 @@ from pathlib import Path
 
 from opteranova.assessments.repositories.memory import InMemoryAssessmentRepository
 from opteranova.assessments.service import AssessmentService
+from opteranova.assessments.workflow import AssessmentWorkflow
 from opteranova.knowledge_graph.models import CompanyAssessment
+from opteranova.knowledge_graph.repositories.memory import InMemoryKnowledgeGraphRepository
+from opteranova.knowledge_graph.service import KnowledgeGraphService
 from opteranova.ontology.loader import load_ontology
 
 
@@ -30,15 +33,27 @@ class AssessmentResponse(BaseModel):
         )
 
 
+class AssessmentReviewResponse(AssessmentResponse):
+    graph_id: str | None = None
+    entity_count: int = 0
+    relationship_count: int = 0
+    assertion_count: int = 0
+    evidence_count: int = 0
+    knowledge_gap_count: int = 0
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="OpteraNova API", version="0.1.0")
     repository = InMemoryAssessmentRepository()
     service = AssessmentService(repository)
     ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")
+    graph_repository = InMemoryKnowledgeGraphRepository()
+    graph_service = KnowledgeGraphService(ontology, graph_repository)
+    workflow = AssessmentWorkflow(service, graph_service)
 
     @app.post("/assessments", response_model=AssessmentResponse, status_code=201)
     def create_assessment(request: CreateAssessmentRequest) -> AssessmentResponse:
-        assessment = service.create(request.organization_entity_id, ontology)
+        assessment = workflow.create(request.organization_entity_id, ontology)
         return AssessmentResponse.from_model(assessment)
 
     @app.get("/assessments/{assessment_id}", response_model=AssessmentResponse)
@@ -47,6 +62,36 @@ def create_app() -> FastAPI:
         if assessment is None:
             raise HTTPException(status_code=404, detail="Assessment not found")
         return AssessmentResponse.from_model(assessment)
+
+    @app.get("/assessments/{assessment_id}/review", response_model=AssessmentReviewResponse)
+    def review_assessment(assessment_id: str) -> AssessmentReviewResponse:
+        assessment = repository.get_by_id(assessment_id)
+        if assessment is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        graph = graph_repository.get_by_assessment_id(assessment_id)
+        return AssessmentReviewResponse(
+            **AssessmentResponse.from_model(assessment).model_dump(),
+            graph_id=graph.id if graph else None,
+            entity_count=len(graph.entities) if graph else 0,
+            relationship_count=len(graph.relationships) if graph else 0,
+            assertion_count=len(graph.assertions) if graph else 0,
+            evidence_count=len(graph.evidence) if graph else 0,
+            knowledge_gap_count=len(graph.knowledge_gaps) if graph else 0,
+        )
+
+    @app.post("/assessments/{assessment_id}/start", response_model=AssessmentResponse)
+    def start_assessment(assessment_id: str) -> AssessmentResponse:
+        try:
+            return AssessmentResponse.from_model(workflow.start(assessment_id))
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @app.post("/assessments/{assessment_id}/complete", response_model=AssessmentResponse)
+    def complete_assessment(assessment_id: str) -> AssessmentResponse:
+        try:
+            return AssessmentResponse.from_model(workflow.complete(assessment_id))
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     return app
 

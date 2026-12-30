@@ -27,3 +27,24 @@ def test_get_missing_assessment_returns_404() -> None:
     response = client.get("/assessments/assessment_missing")
 
     assert response.status_code == 404
+
+
+def test_assessment_review_and_lifecycle() -> None:
+    client = TestClient(create_app())
+    created = client.post(
+        "/assessments",
+        json={"organization_entity_id": "org_demo"},
+    ).json()
+
+    review = client.get(f"/assessments/{created['id']}/review")
+    assert review.status_code == 200
+    assert review.json()["graph_id"]
+    assert review.json()["entity_count"] == 0
+
+    started = client.post(f"/assessments/{created['id']}/start")
+    assert started.status_code == 200
+    assert started.json()["status"] == "in_progress"
+
+    completed = client.post(f"/assessments/{created['id']}/complete")
+    assert completed.status_code == 200
+    assert completed.json()["status"] == "completed"
