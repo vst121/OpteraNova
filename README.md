@@ -107,6 +107,18 @@ The explicit PostgreSQL factory is `create_postgres_app(database_url)`.
 - `POST /assessments/{id}/start` — start an assessment.
 - `POST /assessments/{id}/complete` — complete an assessment.
 
+For example:
+
+```bash
+assessment_id=$(curl -s -X POST http://localhost:8000/assessments \
+  -H 'content-type: application/json' \
+  -d '{"organization_entity_id":"org_demo"}' | jq -r .id)
+
+curl "http://localhost:8000/assessments/$assessment_id/review"
+curl "http://localhost:8000/assessments/$assessment_id/opportunities"
+curl "http://localhost:8000/assessments/$assessment_id/transformation-proposals"
+```
+
 ## Vision
 
 **Understand the business first. Discover opportunities next. Design meaningful transformation.**
