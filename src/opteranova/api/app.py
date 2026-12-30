@@ -15,6 +15,16 @@ from opteranova.assessments.repositories.base import AssessmentRepository
 from opteranova.knowledge_graph.repositories.base import KnowledgeGraphRepository
 from opteranova.knowledge_gaps.repositories.base import KnowledgeGapRepository
 from opteranova.knowledge_gaps.repositories.memory import InMemoryKnowledgeGapRepository
+from opteranova.ingestion.company_profile import CompanyProfile
+from opteranova.ingestion.document_content import DocumentContent
+from opteranova.ingestion.website_content import WebsiteContent
+from opteranova.ingestion.repositories.base import SourceContentRepository
+from opteranova.ingestion.repositories.memory import InMemorySourceContentRepository
+from opteranova.ingestion.service import SourceContentService
+from opteranova.ingestion.workflow import IngestionWorkflow
+from opteranova.ingestion.adapters.company_profile import CompanyProfileAdapter
+from opteranova.ingestion.adapters.document import DocumentContentAdapter
+from opteranova.ingestion.adapters.website import WebsiteContentAdapter
 from opteranova.opportunities.models import (
     Opportunity,
     TransformationProposal,
@@ -26,6 +36,14 @@ from opteranova.persistence.application import create_postgres_application
 
 class CreateAssessmentRequest(BaseModel):
     organization_entity_id: str = Field(min_length=1)
+
+
+class SourceResponse(BaseModel):
+    id: str
+    assessment_id: str
+    source_type: str
+    source_reference: str
+    title: str | None = None
 
 
 class AssessmentResponse(BaseModel):
@@ -61,6 +79,7 @@ def create_app(
     assessment_repository: AssessmentRepository | None = None,
     graph_repository: KnowledgeGraphRepository | None = None,
     knowledge_gap_repository: KnowledgeGapRepository | None = None,
+    source_repository: SourceContentRepository | None = None,
 ) -> FastAPI:
     app = FastAPI(title="OpteraNova API", version="0.1.0")
 
@@ -73,6 +92,11 @@ def create_app(
     ontology = load_ontology(Path(__file__).resolve().parents[3] / "ontology" / "core")
     graph_store = graph_repository or InMemoryKnowledgeGraphRepository()
     gap_store = knowledge_gap_repository or InMemoryKnowledgeGapRepository()
+    source_store = source_repository or InMemorySourceContentRepository()
+    ingestion = IngestionWorkflow(
+        SourceContentService(source_store), repository,
+        CompanyProfileAdapter(), DocumentContentAdapter(), WebsiteContentAdapter(),
+    )
     graph_service = KnowledgeGraphService(ontology, graph_store)
     workflow = AssessmentWorkflow(service, graph_service)
 
@@ -109,6 +133,39 @@ def create_app(
             opportunity_count=len(graph.knowledge_gaps) if graph else 0,
             transformation_proposal_count=len(graph.knowledge_gaps) if graph else 0,
         )
+
+    @app.post("/assessments/{assessment_id}/sources/company-profile", response_model=SourceResponse, status_code=201)
+    def ingest_company_profile(assessment_id: str, profile: CompanyProfile) -> SourceResponse:
+        try:
+            source = ingestion.ingest_company_profile(profile, assessment_id)
+        except ValueError as exc:
+            status = 404 if "does not exist" in str(exc) else 409
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        return SourceResponse.model_validate(source.model_dump())
+
+    @app.post("/assessments/{assessment_id}/sources/website", response_model=SourceResponse, status_code=201)
+    def ingest_website(assessment_id: str, website: WebsiteContent) -> SourceResponse:
+        try:
+            source = ingestion.ingest_website(website, assessment_id)
+        except ValueError as exc:
+            status = 404 if "does not exist" in str(exc) else 409
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        return SourceResponse.model_validate(source.model_dump())
+
+    @app.post("/assessments/{assessment_id}/sources/document", response_model=SourceResponse, status_code=201)
+    def ingest_document(assessment_id: str, document: DocumentContent) -> SourceResponse:
+        try:
+            source = ingestion.ingest_document(document, assessment_id)
+        except ValueError as exc:
+            status = 404 if "does not exist" in str(exc) else 409
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        return SourceResponse.model_validate(source.model_dump())
+
+    @app.get("/assessments/{assessment_id}/sources", response_model=list[SourceResponse])
+    def list_sources(assessment_id: str) -> list[SourceResponse]:
+        if repository.get_by_id(assessment_id) is None:
+            raise HTTPException(status_code=404, detail="Assessment not found")
+        return [SourceResponse.model_validate(item.model_dump()) for item in ingestion.get_sources(assessment_id)]
 
     @app.get("/assessments/{assessment_id}/opportunities", response_model=list[Opportunity])
     def list_opportunities(assessment_id: str) -> list[Opportunity]:
@@ -154,6 +211,7 @@ def create_postgres_app(database_url: str) -> FastAPI:
         assessment_repository=application.repositories.assessments,
         graph_repository=application.repositories.graphs,
         knowledge_gap_repository=application.repositories.knowledge_gaps,
+        source_repository=application.repositories.sources,
     )
 
 

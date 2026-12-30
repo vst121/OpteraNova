@@ -26,6 +26,22 @@ def test_create_and_get_assessment() -> None:
     assert fetched.json() == payload
 
 
+def test_sources_can_be_ingested_and_listed_for_active_assessment() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_sources"}).json()
+    client.post(f"/assessments/{created['id']}/start")
+
+    response = client.post(
+        f"/assessments/{created['id']}/sources/company-profile",
+        json={"company_name": "Example GmbH", "industry": "Manufacturing"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["source_type"] == "company_profile"
+    listed = client.get(f"/assessments/{created['id']}/sources")
+    assert len(listed.json()) == 1
+
+
 def test_health_endpoint() -> None:
     response = TestClient(create_app()).get("/health")
 
