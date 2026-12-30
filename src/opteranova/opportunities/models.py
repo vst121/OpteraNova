@@ -45,6 +45,8 @@ class TransformationProposal(StrictModel):
     expected_outcome: str
     required_capabilities: list[str] = Field(default_factory=list)
     dependencies: list[str] = Field(default_factory=list)
+    kpis: list[str] = Field(default_factory=list)
+    implementation_steps: list[str] = Field(default_factory=list)
     first_step: str
     status: str = "draft_for_review"
 
@@ -58,6 +60,8 @@ def proposal_from_opportunity(opportunity: Opportunity) -> TransformationProposa
         expected_outcome="A validated current-state understanding and an agreed improvement direction.",
         required_capabilities=["Business owner participation", "Current-state process information", "Evidence-based review"],
         dependencies=["Opportunity confirmed by the business", "Relevant process and system information available"],
+        kpis=["Baseline measure agreed with the business owner", "Target outcome defined and measurable"],
+        implementation_steps=["Validate the current state", "Define the target state", "Pilot the selected improvement", "Review results and decide next steps"],
         first_step=opportunity.suggested_next_step,
     )
 

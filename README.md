@@ -83,7 +83,7 @@ opportunities and draft transformation proposals. Opportunities are derived
 from open knowledge gaps and include a priority, rationale, validation
 questions, suggested next step, and transparent evaluation criteria covering
 impact, feasibility, effort, and risk. Proposals provide an initial business
-objective, expected outcome, dependencies, and first step.
+objective, expected outcome, dependencies, KPIs, implementation steps, and first step.
 
 These are decision-support outputs for human review. They do not claim
 financial ROI, confirm an operational problem without evidence, or select AI

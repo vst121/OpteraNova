@@ -28,6 +28,8 @@ def test_open_knowledge_gap_becomes_reviewable_opportunity() -> None:
     assert proposal.opportunity_id == opportunities[0].id
     assert proposal.status == "draft_for_review"
     assert proposal.first_step == opportunities[0].suggested_next_step
+    assert proposal.kpis
+    assert len(proposal.implementation_steps) == 4
 
 
 def test_resolved_knowledge_gap_does_not_create_opportunity() -> None:

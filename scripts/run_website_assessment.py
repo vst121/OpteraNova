@@ -97,7 +97,8 @@ def main() -> int:
     lines.extend(["", "## Draft transformation proposals", "", "These proposals are planning placeholders and require validation before execution.", ""])
     lines.extend(
         f"- **{item.title}**: {item.business_objective} Expected outcome: {item.expected_outcome} "
-        f"First step: {item.first_step}"
+        f"First step: {item.first_step} KPIs: {', '.join(item.kpis)} "
+        f"Implementation steps: {'; '.join(item.implementation_steps)}"
         for item in proposals
     )
     if not proposals: lines.append("_No draft proposals were generated._")
