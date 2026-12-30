@@ -74,6 +74,28 @@ def test_sources_cannot_be_added_to_a_draft_assessment() -> None:
     assert response.status_code == 409
 
 
+def test_sources_cannot_be_added_after_completion() -> None:
+    client = TestClient(create_app())
+    created = client.post("/assessments", json={"organization_entity_id": "org_completed_source"}).json()
+    client.post(f"/assessments/{created['id']}/start")
+    client.post(f"/assessments/{created['id']}/complete")
+
+    response = client.post(
+        f"/assessments/{created['id']}/sources/document",
+        json={"filename": "later.txt", "content": "Late content"},
+    )
+
+    assert response.status_code == 409
+
+
+def test_sources_for_missing_assessment_return_404() -> None:
+    client = TestClient(create_app())
+
+    response = client.get("/assessments/assessment_missing/sources")
+
+    assert response.status_code == 404
+
+
 def test_health_endpoint() -> None:
     response = TestClient(create_app()).get("/health")
 
