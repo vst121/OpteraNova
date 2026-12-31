@@ -36,12 +36,13 @@ from dotenv import load_dotenv
 def parse_args() -> argparse.Namespace:
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(
-        description="Fetch a public website and extract evidence-backed business knowledge with Ollama."
+        description="Fetch a public website and extract evidence-backed business knowledge."
     )
     parser.add_argument("url", help="Public HTTP(S) website URL to analyze")
     parser.add_argument("--model", help="Override OLLAMA_MODEL / OPTERANOVA_LLM_MODEL")
     parser.add_argument("--output", type=Path, help="JSON output path (default: OLLAMA_OUTPUT_DIR/<host>.json)")
     parser.add_argument("--base-url", help="Override OLLAMA_BASE_URL")
+    parser.add_argument("--provider", help="Override OPTERANOVA_LLM_PROVIDER")
     parser.add_argument("--timeout", type=float, help="Override OLLAMA_TIMEOUT")
     parser.add_argument("--max-bytes", type=int, help="Override OLLAMA_MAX_BYTES")
     return parser.parse_args()
@@ -52,12 +53,14 @@ def main() -> int:
     model = args.model or os.getenv("OLLAMA_MODEL") or os.getenv("OPTERANOVA_LLM_MODEL")
     if not model:
         raise ValueError("Provide --model or set OPTERANOVA_LLM_MODEL (for example, llama3.1:8b).")
+    provider = args.provider or os.getenv("OPTERANOVA_LLM_PROVIDER", "ollama")
+    api_key = os.getenv("OPTERANOVA_LLM_API_KEY", "local")
     settings = LLMSettings(
-        provider="ollama",
-        api_key="local",
+        provider=provider,
+        api_key=api_key,
         model=model,
-        base_url=args.base_url or os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
-        timeout=args.timeout or float(os.getenv("OLLAMA_TIMEOUT", "300")),
+        base_url=args.base_url or os.getenv("OPTERANOVA_LLM_BASE_URL") or os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1"),
+        timeout=args.timeout or float(os.getenv("OPTERANOVA_LLM_TIMEOUT", os.getenv("OLLAMA_TIMEOUT", "300"))),
     )
 
     website = WebsiteProcessor(timeout=30.0, max_bytes=args.max_bytes or int(os.getenv("OLLAMA_MAX_BYTES", "2000000"))).process(args.url)

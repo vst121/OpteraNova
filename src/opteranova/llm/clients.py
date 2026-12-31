@@ -21,7 +21,7 @@ class OpenAICompatibleClient:
         data = response.json()
         try:
             content = data["choices"][0]["message"]["content"]
-            return output_schema.model_validate_json(content)
+            return self._parse_structured(content, output_schema)
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ValueError("LLM returned an invalid structured response") from exc
 
@@ -41,6 +41,16 @@ class OpenAICompatibleClient:
                 if attempt == self.max_retries: raise
             time.sleep(self.retry_backoff_seconds * (2 ** attempt))
 
+    @staticmethod
+    def _parse_structured(content: str, output_schema: type[T]) -> T:
+        try:
+            return output_schema.model_validate_json(content)
+        except ValueError:
+            start, end = content.find("{"), content.rfind("}")
+            if start >= 0 and end > start:
+                return output_schema.model_validate_json(content[start:end + 1])
+            raise
+
 class GoogleGeminiClient:
     def __init__(self, *, api_key: str, model: str, base_url: str = "https://generativelanguage.googleapis.com/v1beta", timeout: float = 60.0, temperature: float = 0.0, max_retries: int = 2, retry_backoff_seconds: float = 1.0, transport: httpx.BaseTransport | None = None) -> None:
         self.api_key, self.model, self.base_url = api_key, model, base_url.rstrip("/")
@@ -53,7 +63,7 @@ class GoogleGeminiClient:
             raise RuntimeError(f"LLM request failed ({response.status_code}): {response.text[:500]}")
         try:
             content = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-            return output_schema.model_validate_json(content)
+            return self._parse_structured(content, output_schema)
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ValueError("LLM returned an invalid structured response") from exc
 
@@ -74,6 +84,16 @@ class GoogleGeminiClient:
             else:
                 result[key] = value
         return result
+
+    @staticmethod
+    def _parse_structured(content: str, output_schema: type[T]) -> T:
+        try:
+            return output_schema.model_validate_json(content)
+        except ValueError:
+            start, end = content.find("{"), content.rfind("}")
+            if start >= 0 and end > start:
+                return output_schema.model_validate_json(content[start:end + 1])
+            raise
 
     def _post(self, url: str, **kwargs):
         for attempt in range(self.max_retries + 1):
